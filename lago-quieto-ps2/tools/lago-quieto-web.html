@@ -1,0 +1,1271 @@
+<title>Lago Quieto</title>
+<meta name="claude:search" content="Juego narrativo de decisiones, al estilo de las aventuras gráficas pintadas como Life is Strange. Dos hermanos vuelven a una cabaña junto a un lago en un bosque patagónico para despedirse de su hermana; caminás por escenas con parallax, examinás objetos, vivís recuerdos y elegís qué decir. Cinco finales distintos según lo que decidas. Aventura emotiva, visual novel, walking sim.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Reenie+Beanie&display=swap">
+<style>
+:root {
+  /* Idea: diario de viaje pintado al atardecer. Luz cálida sobre bosque frío; la escritura a mano es la voz de Luna. */
+  --bg: #07090f;
+  --ink: #f6ecde;
+  --paper: #eadfc8;
+  --paper-ink: #3a2b1e;
+  --amber: #f2a65a;
+  --teal: #8fd9c9;
+  --rose: #e5897c;
+  --dim: #b9ad9c;
+  --hand: 'Reenie Beanie', 'Segoe Print', 'Bradley Hand', cursive;
+  --sans: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--sans);
+  display: grid; place-items: center; padding-block: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.stage {
+  position: relative; width: min(100%, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; max-width: 100%;
+  background: #000; overflow: hidden; container-type: inline-size; outline: none;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+#view { display: block; width: 100%; height: 100%; transition: filter 1.2s; }
+.stage.mem #view { filter: sepia(.75) saturate(1.25) contrast(1.05) brightness(.8) blur(1.6px); }
+.vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(0, 0, 0, .55) 100%); }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+
+.topbar { position: absolute; top: 2cqw; left: 2.2cqw; display: flex; gap: 1cqw; }
+.topbar button {
+  font-family: var(--hand); font-size: clamp(16px, 2.6cqw, 28px); line-height: 1; color: var(--ink);
+  background: rgba(10, 12, 20, .45); border: 1px solid rgba(255, 235, 210, .2); border-radius: 999px;
+  padding: .5cqw 1.6cqw; cursor: pointer;
+}
+.topbar button:hover, .topbar button:focus-visible { background: rgba(242, 166, 90, .25); outline: none; }
+.hint { position: absolute; left: 2.2cqw; bottom: 1.6cqw; font-size: clamp(9px, 1.3cqw, 13px); color: var(--dim); letter-spacing: .04em; opacity: .85; transition: opacity 1.2s; pointer-events: none; }
+.hint.off { opacity: 0; }
+
+.dlg {
+  position: absolute; left: 50%; bottom: 1.8cqw; transform: translateX(-50%); width: min(78cqw, 980px);
+  background: linear-gradient(180deg, rgba(14, 16, 26, .62), rgba(8, 10, 18, .84)); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 235, 210, .14); border-radius: 14px; padding: .9cqw 2cqw 1cqw;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .5); cursor: pointer;
+}
+.dlg .who { font-family: var(--hand); font-size: clamp(20px, 3.3cqw, 36px); line-height: 1; color: var(--amber); margin-bottom: .3cqw; }
+.dlg .who.luna { color: var(--teal); }
+.dlg .who.tomas { color: #f2b07a; }
+.dlg .who.nestor { color: var(--rose); }
+.dlg .txt { margin: 0; font-size: clamp(13px, 2.05cqw, 22px); line-height: 1.45; min-height: 2.9em; }
+.dlg.thought .txt { font-style: italic; color: #e5dcd0; }
+.dlg.memory .txt { font-family: var(--hand); font-size: clamp(19px, 3.1cqw, 34px); line-height: 1.2; color: #fff2da; }
+.dlg.letter { background: rgba(238, 226, 200, .95); color: var(--paper-ink); }
+.dlg.letter .who { color: #8a5a3a; }
+.dlg.letter .txt { font-family: var(--hand); font-size: clamp(19px, 3.1cqw, 34px); line-height: 1.15; color: var(--paper-ink); }
+.dlg .more { position: absolute; right: 1.6cqw; bottom: .7cqw; color: var(--amber); animation: bob 1s infinite; }
+@keyframes bob { 50% { transform: translateY(3px); } }
+
+.choices { position: absolute; left: 50%; bottom: 3cqw; transform: translateX(-50%); width: min(66cqw, 840px); display: grid; gap: .9cqw; }
+.choices button {
+  display: flex; gap: 1.2cqw; align-items: baseline; text-align: left; font-size: clamp(12px, 1.95cqw, 20px); line-height: 1.35;
+  background: rgba(10, 12, 20, .78); backdrop-filter: blur(6px); border: 1px solid rgba(255, 235, 210, .22);
+  border-radius: 10px; padding: .9cqw 1.6cqw; cursor: pointer; transition: transform .15s, background .15s, border-color .15s;
+}
+.choices button:hover, .choices button:focus-visible { background: rgba(242, 166, 90, .22); border-color: var(--amber); outline: none; transform: translateX(4px); }
+.choices kbd { font-family: var(--hand); font-size: 1.6em; line-height: 1; color: var(--amber); }
+.timer { position: absolute; left: 50%; bottom: 2.2cqw; transform: translateX(-50%); width: min(66cqw, 840px); height: 4px; background: rgba(255, 255, 255, .12); }
+.timer i { display: block; height: 100%; width: 100%; background: var(--amber); transform-origin: left; }
+
+.toast {
+  position: absolute; top: 2.4cqw; right: 2.4cqw; display: flex; gap: 1cqw; align-items: center;
+  font-family: var(--hand); font-size: clamp(18px, 2.9cqw, 32px); line-height: 1.05; color: var(--ink);
+  background: rgba(10, 12, 20, .6); border: 1px solid rgba(255, 235, 210, .2); border-radius: 12px; padding: .8cqw 1.6cqw;
+  opacity: 0; transform: translateY(-8px); transition: opacity .5s, transform .5s; pointer-events: none; max-width: 40cqw;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast b { width: 1.6cqw; height: 1.6cqw; min-width: 14px; min-height: 14px; border-radius: 50%; border: 2px solid var(--amber); box-shadow: 0 0 0 4px rgba(242, 166, 90, .15); }
+
+.act { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; opacity: 0; font-family: var(--hand); color: #fff0d6; text-shadow: 0 2px 24px #000; }
+.act small { display: block; font-size: clamp(18px, 3cqw, 34px); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.act span { display: block; font-size: clamp(40px, 9cqw, 110px); line-height: 1; }
+.act.run { animation: actin 3.6s ease both; }
+@keyframes actin { 0% { opacity: 0; transform: translateY(10px); } 18%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#fade { position: absolute; inset: 0; background: #000; opacity: 1; transition: opacity .9s; pointer-events: none; }
+#fade.out { opacity: 0; }
+
+.sheet { position: absolute; inset: 0; display: flex; overflow: auto; }
+.journal { background: rgba(4, 6, 10, .72); backdrop-filter: blur(4px); }
+.paper {
+  margin: auto; width: min(66cqw, 860px); max-height: 88%; overflow: auto; background: var(--paper); color: var(--paper-ink);
+  padding: 2.4cqw 3cqw; transform: rotate(-.8deg); box-shadow: 0 18px 60px rgba(0, 0, 0, .6);
+  background-image: repeating-linear-gradient(transparent 0 2.9cqw, rgba(90, 70, 50, .14) 2.9cqw calc(2.9cqw + 1px));
+  font-family: var(--hand);
+}
+.paper h2 { margin: 0 0 1cqw; font-weight: 400; font-size: clamp(28px, 5cqw, 56px); line-height: 1; }
+.paper h3 { margin: 1.2cqw 0 0; font-weight: 400; font-size: clamp(22px, 3.3cqw, 36px); line-height: 1; color: #8a4a2c; }
+.paper p { margin: .2cqw 0 0; font-size: clamp(18px, 2.7cqw, 30px); line-height: 1.05; }
+.paper .close { float: right; background: none; border: 1px solid rgba(60, 40, 30, .4); border-radius: 999px; padding: .2cqw 1.4cqw; font-family: var(--hand); font-size: clamp(16px, 2.4cqw, 26px); cursor: pointer; color: var(--paper-ink); }
+
+.title { background: linear-gradient(90deg, rgba(5, 7, 12, .72) 0%, rgba(5, 7, 12, .2) 60%, rgba(5, 7, 12, .5) 100%); }
+.tc { margin: auto auto auto 7cqw; display: grid; gap: 1.4cqw; justify-items: start; padding: 3cqw 0; }
+.tc h1 {
+  margin: 0; font-family: var(--hand); font-weight: 400; font-size: clamp(60px, 15cqw, 170px); line-height: .8; color: #fff0d6;
+  transform: rotate(-3deg); text-shadow: 0 4px 30px rgba(0, 0, 0, .55); letter-spacing: .01em;
+}
+.tc h1 u { text-decoration: none; display: block; width: 78%; height: .09em; margin-top: .05em; background: linear-gradient(90deg, var(--amber), transparent); border-radius: 4px; transform: rotate(1deg); }
+.tc p { margin: 0; font-size: clamp(11px, 1.9cqw, 18px); color: #e9dccb; max-width: 36ch; line-height: 1.5; }
+.tc p.dim { color: var(--dim); font-size: clamp(10px, 1.5cqw, 14px); }
+.go { font-family: var(--hand); font-size: clamp(24px, 4cqw, 44px); line-height: 1; color: #1b140e; background: var(--amber); border: 0; border-radius: 6px; padding: .5cqw 3cqw .8cqw; cursor: pointer; transform: rotate(-1deg); box-shadow: 0 6px 24px rgba(242, 166, 90, .3); }
+.go:hover, .go:focus-visible { background: #ffc07d; outline: none; }
+.ghost { font-family: var(--hand); font-size: clamp(18px, 2.8cqw, 30px); background: none; border: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; padding: 0; }
+
+.end { background: linear-gradient(180deg, rgba(3, 4, 8, .35), rgba(3, 4, 8, .88)); opacity: 0; transition: opacity 1.6s; }
+.end.show { opacity: 1; }
+.ec { margin: auto; width: min(70cqw, 900px); text-align: center; display: grid; gap: .8cqw; padding: 2cqw 0; }
+.ec .l { font-family: var(--hand); font-size: clamp(18px, 2.9cqw, 34px); line-height: 1.05; color: #fff0d6; opacity: 0; transition: opacity 1.6s; }
+.ec .l.on { opacity: 1; }
+.ec .k { opacity: 0; transition: opacity 1.6s; display: grid; gap: 1cqw; justify-items: center; }
+.ec .k.on { opacity: 1; }
+.ec small { font-size: clamp(10px, 1.5cqw, 14px); color: var(--amber); letter-spacing: .14em; text-transform: uppercase; }
+.ec h2 { margin: 0; font-family: var(--hand); font-weight: 400; font-size: clamp(36px, 7cqw, 80px); line-height: .9; color: #fff0d6; }
+.ec ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .4cqw; font-size: clamp(10px, 1.55cqw, 15px); color: #d8cdbd; max-width: 60ch; }
+.ec .row { display: flex; gap: 2cqw; flex-wrap: wrap; justify-content: center; align-items: center; }
+
+@container (max-width: 560px) {
+  .tc p.dim, .hint { display: none; }
+  .dlg { padding: 8px 12px; bottom: 10px; }
+  .choices { bottom: 10px; }
+  .ec ul { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .act.run { animation-duration: 6s; } .dlg .more { animation: none; } }
+</style>
+
+<main class="stage" id="stage" tabindex="0" aria-label="Lago Quieto, juego narrativo de decisiones">
+  <canvas id="view" width="1280" height="720"></canvas>
+  <div class="vig"></div>
+
+  <div class="topbar" id="topbar" hidden>
+    <button type="button" id="btnJournal">Cuaderno</button>
+    <button type="button" id="btnSound">Sonido: sí</button>
+  </div>
+  <div class="hint" id="hint" hidden>A / D o ← → caminar · E interactuar · clic para moverte · J cuaderno</div>
+
+  <div class="dlg" id="dlg" hidden><div class="who" id="who"></div><p class="txt" id="txt"></p><span class="more" id="more">▸</span></div>
+  <div class="choices" id="choices" hidden></div>
+  <div class="timer" id="timer" hidden><i id="timerBar"></i></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"><b></b><span id="toastTxt"></span></div>
+  <div class="act" id="act"><div><small id="actA"></small><span id="actN"></span></div></div>
+
+  <section class="sheet journal" id="journal" hidden>
+    <div class="paper">
+      <button type="button" class="close" id="jClose">Cerrar</button>
+      <h2>Cuaderno de Luna</h2>
+      <div id="jList"></div>
+    </div>
+  </section>
+
+  <section class="sheet title" id="title">
+    <div class="tc">
+      <h1>Lago<br>Quieto<u></u></h1>
+      <p>Dos hermanos vuelven a la cabaña donde todo se rompió. Lo que digan, lo que callen y lo que hagan esta noche cambia cómo termina.</p>
+      <button type="button" class="go" id="btnStart">Empezar</button>
+      <p class="dim" id="tFinales">Finales descubiertos: 0 de 5. Mejor con auriculares.</p>
+    </div>
+  </section>
+
+  <section class="sheet end" id="end" hidden><div class="ec" id="ec"></div></section>
+
+  <div id="fade"></div>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ================================================================== */
+/*  Utilidades                                                         */
+/* ================================================================== */
+const W = 1280, H = 720;
+const $ = id => document.getElementById(id);
+const cv = $('view'), g = cv.getContext('2d'), stage = $('stage');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = h; return c; }
+function grad(c, x0, y0, x1, y1, stops) { const gr = c.createLinearGradient(x0, y0, x1, y1); stops.forEach(s => gr.addColorStop(s[0], s[1])); return gr; }
+const FILTER = (() => { try { return 'filter' in mk(2, 2).getContext('2d'); } catch (e) { return false; } })();
+function soft(c, px, fn) { if (FILTER) { c.save(); c.filter = 'blur(' + px + 'px)'; fn(); c.restore(); } else fn(); }
+function rr(c, x, y, w, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+}
+function glow(c, x, y, r, rgb, a, mode) {
+  const gr = c.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+  const old = c.globalCompositeOperation; c.globalCompositeOperation = mode || 'lighter';
+  c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalCompositeOperation = old;
+}
+
+const grain = mk(256, 256);
+{ const c = grain.getContext('2d'), im = c.createImageData(256, 256);
+  for (let i = 0; i < im.data.length; i += 4) { const v = (Math.random() * 255) | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  c.putImageData(im, 0, 0); }
+const grainPat = g.createPattern(grain, 'repeat');
+
+/* ================================================================== */
+/*  Pintura de escenarios                                              */
+/* ================================================================== */
+function pine(c, x, by, h, c1, c2, rim, r) {
+  const tiers = 6 + ((r() * 3) | 0), tw = h * 0.36;
+  c.fillStyle = c2; c.fillRect(x - h * 0.016, by - h * 0.16, h * 0.032, h * 0.18);
+  for (let i = 0; i < tiers; i++) {
+    const f = i / tiers, y = by - h * 0.1 - f * h * 0.78, w = tw * (1 - f * 0.8) * (0.92 + r() * 0.16), th = h * 0.24;
+    c.fillStyle = grad(c, x - w / 2, 0, x + w / 2, 0, [[0, c1], [1, c2]]);
+    c.beginPath(); c.moveTo(x, y - th);
+    const n = 5;
+    for (let k = 1; k <= n; k++) { const t = k / n; c.lineTo(x + w / 2 * t + (k % 2 ? w * 0.05 : -w * 0.02), y - th + th * t); }
+    c.lineTo(x + w * 0.38, y + h * 0.012); c.lineTo(x - w * 0.38, y + h * 0.012);
+    for (let k = n; k >= 1; k--) { const t = k / n; c.lineTo(x - w / 2 * t - (k % 2 ? w * 0.05 : -w * 0.02), y - th + th * t); }
+    c.closePath(); c.fill();
+    if (rim) { c.fillStyle = rim; c.beginPath(); c.moveTo(x, y - th); c.lineTo(x - w / 2, y); c.lineTo(x - w * 0.12, y); c.closePath(); c.fill(); }
+  }
+}
+function forest(c, w, baseY, hMin, hMax, sp, c1, c2, rim, r, x0, x1) {
+  for (let x = (x0 == null ? -40 : x0); x < (x1 == null ? w + 40 : x1); x += sp * (0.6 + r() * 0.8)) {
+    pine(c, x, baseY + (r() * 14 - 7), hMin + (hMax - hMin) * r(), c1, c2, rim, r);
+  }
+}
+function ridge(c, w, baseY, amp, col1, col2, r, freq) {
+  const p1 = r() * 10, p2 = r() * 10;
+  c.beginPath(); c.moveTo(0, H);
+  for (let x = 0; x <= w; x += 8) c.lineTo(x, baseY - amp * (0.5 + 0.5 * Math.sin(x * freq + p1)) * 0.6 - amp * 0.4 * Math.sin(x * freq * 2.7 + p2) * 0.5);
+  c.lineTo(w, H); c.closePath();
+  c.fillStyle = grad(c, 0, baseY - amp, 0, baseY + 90, [[0, col1], [1, col2]]); c.fill();
+}
+function fogBand(c, w, y, h, rgb, a) {
+  c.fillStyle = grad(c, 0, y - h, 0, y + h, [[0, 'rgba(' + rgb + ',0)'], [0.5, 'rgba(' + rgb + ',' + a + ')'], [1, 'rgba(' + rgb + ',0)']]);
+  c.fillRect(0, y - h, w, h * 2);
+}
+function skyLayer(s) {
+  const c = mk(W, H), x = c.getContext('2d'), r = rng(s.seed || 3);
+  x.fillStyle = grad(x, 0, 0, 0, H * 0.85, s.stops); x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 80; i++) { x.fillStyle = 'rgba(' + s.streak + ',' + (0.02 + r() * 0.05) + ')'; x.fillRect(r() * W - 100, r() * H * 0.7, 150 + r() * 500, 2 + r() * 7); }
+  soft(x, 7, () => {
+    for (let i = 0; i < (s.clouds || 0); i++) {
+      x.fillStyle = 'rgba(' + s.cloud + ',' + (0.14 + r() * 0.2) + ')';
+      x.beginPath(); x.ellipse(r() * W, 40 + r() * H * 0.35, 180 + r() * 360, 16 + r() * 34, 0, 0, 6.283); x.fill();
+    }
+  });
+  if (s.stars) for (let i = 0; i < s.stars; i++) { x.fillStyle = 'rgba(255,246,225,' + (0.2 + r() * 0.8) + ')'; const sz = r() < 0.08 ? 2 : 1; x.fillRect(r() * W, r() * H * 0.55, sz, sz); }
+  if (s.sun) {
+    const o = s.sun; glow(x, o.x, o.y, o.r * 7, o.glow, o.ga, 'lighter');
+    x.fillStyle = o.disc; x.beginPath(); x.arc(o.x, o.y, o.r, 0, 6.283); x.fill();
+  }
+  return x.canvas;
+}
+
+function grassTufts(c, x0, x1, y0, y1, col, n, r) {
+  c.strokeStyle = col; c.lineWidth = 1.4;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0), h = 8 + r() * 18;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (r() * 8 - 4), y - h * 0.6, x + (r() * 12 - 6), y - h); c.stroke();
+  }
+}
+
+/* --- escenas exteriores en el bosque ------------------------------- */
+function paintStoneSign(c, sc) {
+  // piedra pintada
+  const sx = 560, sy = sc.gy - 4;
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(sx, sy, 44, 8, 0, 0, 6.283); c.fill();
+  c.fillStyle = grad(c, sx - 36, sy - 40, sx + 36, sy, [[0, '#a3a39b'], [1, '#585a58']]);
+  c.beginPath(); c.ellipse(sx, sy - 22, 36, 24, 0, 0, 6.283); c.fill();
+  c.fillStyle = '#f0c040'; c.beginPath(); c.arc(sx, sy - 24, 11, 0, 6.283); c.fill();
+  c.strokeStyle = '#ee9a2a'; c.lineWidth = 2.4;
+  for (let i = 0; i < 8; i++) { const a = i * 0.785; c.beginPath(); c.moveTo(sx + Math.cos(a) * 14, sy - 24 + Math.sin(a) * 14); c.lineTo(sx + Math.cos(a) * 21, sy - 24 + Math.sin(a) * 21); c.stroke(); }
+  c.fillStyle = '#6a4a20'; c.fillRect(sx - 4, sy - 28, 2, 3); c.fillRect(sx + 2, sy - 28, 2, 3);
+  // cartel
+  const gx = 1280, gy = sc.gy - 4;
+  c.fillStyle = '#3a2618'; c.fillRect(gx - 54, gy - 150, 8, 150); c.fillRect(gx + 46, gy - 150, 8, 150);
+  c.fillStyle = grad(c, 0, gy - 165, 0, gy - 90, [[0, '#a58355'], [1, '#7c5e3a']]); rr(c, gx - 72, gy - 168, 144, 78, 4); c.fill();
+  c.fillStyle = '#fff3dc'; c.font = 'bold 24px sans-serif'; c.textAlign = 'center'; c.fillText('SE VENDE', gx, gy - 132);
+  c.font = '13px sans-serif'; c.fillText('Cabaña y terreno', gx, gy - 112); c.fillText('N. Ferreyra', gx, gy - 96); c.textAlign = 'left';
+}
+function paintCar(c, x, y) {
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y, 110, 10, 0, 0, 6.283); c.fill();
+  c.fillStyle = '#34414f'; rr(c, x - 96, y - 74, 192, 54, 16); c.fill();
+  rr(c, x - 60, y - 112, 118, 48, 14); c.fill();
+  c.fillStyle = '#9db6c6'; rr(c, x - 50, y - 104, 44, 34, 6); c.fill(); rr(c, x + 2, y - 104, 48, 34, 6); c.fill();
+  c.fillStyle = '#0d1114'; for (const dx of [-58, 58]) { c.beginPath(); c.arc(x + dx, y - 16, 21, 0, 6.283); c.fill(); }
+  c.fillStyle = '#6f7c88'; for (const dx of [-58, 58]) { c.beginPath(); c.arc(x + dx, y - 16, 9, 0, 6.283); c.fill(); }
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x - 90, y - 70, 180, 6);
+}
+function paintCabin(c, x, y) {
+  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x + 170, y, 200, 12, 0, 0, 6.283); c.fill();
+  c.fillStyle = grad(c, 0, y - 250, 0, y, [[0, '#76503a'], [1, '#3e281c']]); c.fillRect(x, y - 240, 340, 240);
+  for (let i = 0; i < 10; i++) { c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, y - 240 + i * 24, 340, 2.5); c.fillStyle = 'rgba(255,200,150,.07)'; c.fillRect(x, y - 237 + i * 24, 340, 2); }
+  c.fillStyle = '#24201e'; c.beginPath(); c.moveTo(x - 34, y - 238); c.lineTo(x + 170, y - 370); c.lineTo(x + 374, y - 238); c.closePath(); c.fill();
+  c.fillStyle = '#2f2825'; c.fillRect(x + 262, y - 350, 36, 70);
+  c.fillStyle = '#2a1a12'; c.fillRect(x + 50, y - 176, 74, 176); c.fillStyle = '#3d281c'; c.fillRect(x + 56, y - 170, 62, 164);
+  c.fillStyle = '#d9a441'; c.beginPath(); c.arc(x + 108, y - 90, 4, 0, 6.283); c.fill();
+  c.fillStyle = grad(c, 0, y - 180, 0, y - 100, [[0, '#ffe19a'], [1, '#ffb15a']]); c.fillRect(x + 208, y - 180, 80, 76);
+  c.strokeStyle = '#2b1b12'; c.lineWidth = 6; c.strokeRect(x + 208, y - 180, 80, 76);
+  c.beginPath(); c.moveTo(x + 248, y - 180); c.lineTo(x + 248, y - 104); c.moveTo(x + 208, y - 142); c.lineTo(x + 288, y - 142); c.stroke();
+  glow(c, x + 248, y - 142, 220, '255,180,90', 0.5);
+  c.fillStyle = '#3a2618'; c.fillRect(x - 10, y - 10, 360, 12);
+}
+function paintLeaves(c, w, r) {
+  c.fillStyle = 'rgba(255,170,90,.5)';
+  for (let i = 0; i < 40; i++) { c.beginPath(); c.ellipse(r() * w, 640 + r() * 70, 4, 2, r() * 3, 0, 6.283); c.fill(); }
+}
+
+function buildForest() {
+  const sc = SC.s1, lw = p => Math.ceil((sc.w - W) * p + W), r = rng(11), L = {};
+  L.sky = skyLayer({ stops: [[0, '#44578f'], [0.4, '#c88a85'], [0.78, '#ffd9a2'], [1, '#ffe6b8']], streak: '255,225,190', cloud: '255,206,176', clouds: 10, seed: 5,
+    sun: { x: 340, y: 300, r: 36, glow: '255,196,120', ga: 0.55, disc: '#fff3d2' } });
+  let c = mk(lw(0.12), H), x = c.getContext('2d');
+  ridge(x, c.width, 430, 130, '#8a97b6', '#d6b9a8', r, 0.004); ridge(x, c.width, 485, 110, '#74849f', '#c8a899', r, 0.006); fogBand(x, c.width, 500, 40, '255,224,196', 0.4);
+  const far = { c, p: 0.12 };
+  c = mk(lw(0.35), H); x = c.getContext('2d');
+  forest(x, c.width, 545, 150, 260, 56, '#5a7880', '#34525a', 'rgba(255,205,140,.25)', r); fogBand(x, c.width, 540, 50, '255,214,176', 0.3);
+  const mid = { c, p: 0.35 };
+  c = mk(sc.w, H); x = c.getContext('2d');
+  forest(x, sc.w, sc.gy - 22, 380, 580, 170, '#335c50', '#112a28', 'rgba(255,196,120,.3)', r);
+  fogBand(x, sc.w, sc.gy - 30, 50, '255,208,160', 0.22);
+  x.fillStyle = grad(x, 0, sc.gy - 40, 0, H, [[0, '#72643f'], [0.15, '#625637'], [1, '#2c2c1c']]);
+  x.beginPath(); x.moveTo(0, sc.gy - 30);
+  for (let px = 0; px <= sc.w; px += 40) x.lineTo(px, sc.gy - 30 + Math.sin(px * 0.01) * 6);
+  x.lineTo(sc.w, H); x.lineTo(0, H); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(214,176,112,.22)'; x.beginPath(); x.ellipse(sc.w / 2, sc.gy + 34, sc.w / 2, 30, 0, 0, 6.283); x.fill();
+  grassTufts(x, 0, sc.w, sc.gy - 28, H, '#6f8a48', 360, r); grassTufts(x, 0, sc.w, sc.gy + 40, H, '#3f5a30', 140, r);
+  paintLeaves(x, sc.w, r); paintCar(x, 130, sc.gy - 6); paintStoneSign(x, sc); paintCabin(x, 1990, sc.gy - 6);
+  const main = { c, p: 1 };
+  c = mk(lw(1.35), H); x = c.getContext('2d');
+  soft(x, 4, () => {
+    for (let px = 380; px < c.width; px += 520 + r() * 260) { x.fillStyle = '#0b1514'; x.fillRect(px, -10, 38 + r() * 30, H + 20); }
+    x.fillStyle = '#0d1b17';
+    for (let i = 0; i < 40; i++) { const fx = r() * c.width; x.beginPath(); x.moveTo(fx, H + 10); x.quadraticCurveTo(fx + 30 + r() * 30, H - 90 - r() * 40, fx + 80 + r() * 40, H - 20); x.lineTo(fx + 90, H + 10); x.fill(); }
+  });
+  L.fg = { c, p: 1.35 };
+  L.layers = [far, mid, main]; L.far = far; L.mid = mid; L.main = main;
+  return L;
+}
+
+/* --- interior de la cabaña ----------------------------------------- */
+function buildInterior() {
+  const sc = SC.s2, r = rng(21), L = {};
+  let c = mk(sc.w, H), x = c.getContext('2d');
+  x.fillStyle = grad(x, 0, 0, 0, 600, [[0, '#4a2f22'], [1, '#6a4631']]); x.fillRect(0, 0, sc.w, 600);
+  for (let px = 0; px < sc.w; px += 46) {
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(px, 0, 3, 600);
+    for (let k = 0; k < 6; k++) { x.fillStyle = 'rgba(255,200,140,' + (0.03 + r() * 0.05) + ')'; x.fillRect(px + 4 + r() * 36, r() * 560, 1.5, 40 + r() * 120); }
+  }
+  x.fillStyle = grad(x, 0, 600, 0, H, [[0, '#3d2a20'], [1, '#1e140e']]); x.fillRect(0, 600, sc.w, H - 600);
+  for (let px = 0; px < sc.w; px += 120) { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(px, 600, 2, H - 600); }
+  for (let py = 640; py < H; py += 36) { x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, py, sc.w, 2); }
+  x.fillStyle = '#2b1b13'; x.fillRect(0, 590, sc.w, 14);
+  // ventana
+  x.fillStyle = grad(x, 0, 140, 0, 380, [[0, '#2b3b6c'], [0.6, '#b9726a'], [1, '#f0a469']]); x.fillRect(770, 140, 200, 240);
+  x.fillStyle = '#0d1a1a'; for (let i = 0; i < 6; i++) pine(x, 790 + i * 34, 380, 90 + r() * 70, '#16302f', '#0c1a1a', null, r);
+  x.strokeStyle = '#2a1a12'; x.lineWidth = 12; x.strokeRect(770, 140, 200, 240);
+  x.beginPath(); x.moveTo(870, 140); x.lineTo(870, 380); x.moveTo(770, 260); x.lineTo(970, 260); x.stroke();
+  // haz de luz de la ventana sobre el piso
+  x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(255,170,100,.13)';
+  x.beginPath(); x.moveTo(770, 380); x.lineTo(970, 380); x.lineTo(1190, 720); x.lineTo(820, 720); x.closePath(); x.fill(); x.restore();
+  // gancho con piloto amarillo
+  x.fillStyle = '#1f130d'; x.fillRect(262, 190, 76, 12); x.fillRect(296, 202, 8, 12);
+  x.fillStyle = grad(x, 260, 0, 340, 0, [[0, '#f2c13a'], [1, '#c58f1c']]);
+  x.beginPath(); x.moveTo(300, 210); x.lineTo(262, 250); x.lineTo(250, 400); x.lineTo(350, 400); x.lineTo(338, 250); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(0,0,0,.18)'; x.beginPath(); x.moveTo(300, 210); x.lineTo(338, 250); x.lineTo(350, 400); x.lineTo(310, 400); x.closePath(); x.fill();
+  x.beginPath(); x.moveTo(300, 212); x.quadraticCurveTo(274, 226, 266, 252); x.lineTo(290, 246); x.closePath(); x.fillStyle = '#e8ad28'; x.fill();
+  // agujero en la pared
+  x.fillStyle = '#120a06'; x.beginPath(); x.ellipse(580, 380, 26, 30, 0.2, 0, 6.283); x.fill();
+  x.strokeStyle = '#120a06'; x.lineWidth = 2;
+  for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.3; x.beginPath(); x.moveTo(580 + Math.cos(a) * 24, 380 + Math.sin(a) * 28); x.lineTo(580 + Math.cos(a) * (46 + r() * 26), 380 + Math.sin(a) * (52 + r() * 22)); x.stroke(); }
+  // estante con radiograbador
+  x.fillStyle = '#2b1b12'; x.fillRect(930 + 60, 430, 190, 14); x.fillRect(1000, 444, 8, 22); x.fillRect(1170, 444, 8, 22);
+  x.fillStyle = '#3c4a52'; rr(x, 1028, 372, 124, 58, 6); x.fill();
+  x.fillStyle = '#12181b'; x.beginPath(); x.arc(1058, 400, 18, 0, 6.283); x.fill(); x.beginPath(); x.arc(1120, 400, 18, 0, 6.283); x.fill();
+  x.fillStyle = '#d6c8a2'; x.fillRect(1074, 380, 28, 14);
+  // mesa + sobre + farol
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(1340, 640, 130, 14, 0, 0, 6.283); x.fill();
+  x.fillStyle = '#4d3425'; x.fillRect(1240, 520, 200, 16); x.fillRect(1252, 536, 14, 104); x.fillRect(1414, 536, 14, 104);
+  x.fillStyle = '#f1ead8'; x.save(); x.translate(1330, 516); x.rotate(-0.06); x.fillRect(-32, -8, 64, 10); x.restore();
+  x.fillStyle = '#b9b09a'; x.fillRect(1394, 478, 14, 40); x.fillStyle = '#ffb35e'; x.beginPath(); x.ellipse(1401, 470, 8, 12, 0, 0, 6.283); x.fill();
+  glow(x, 1401, 470, 380, '255,176,96', 0.42);
+  // foto familiar
+  x.fillStyle = '#25160f'; x.fillRect(1520, 250, 92, 112); x.fillStyle = '#c9b48b'; x.fillRect(1528, 258, 76, 96);
+  x.fillStyle = '#7b6a56'; for (let i = 0; i < 5; i++) { x.beginPath(); x.arc(1540 + i * 14, 310, 5, 0, 6.283); x.fill(); x.fillRect(1535 + i * 14, 315, 10, 26); }
+  // estufa
+  x.fillStyle = '#1b1b1d'; rr(x, 1650, 470, 110, 130, 8); x.fill(); x.fillStyle = '#0c0c0e'; x.fillRect(1658, 478, 94, 20);
+  x.fillStyle = '#2a2a2d'; x.fillRect(1700, 330, 18, 150);
+  x.fillStyle = '#ff9a3c'; x.fillRect(1672, 520, 66, 40); x.fillStyle = '#ffd37a'; x.fillRect(1684, 532, 42, 20);
+  glow(x, 1705, 545, 300, '255,130,50', 0.5);
+  // puerta
+  x.fillStyle = '#2a1a12'; x.fillRect(1790, 130, 130, 470); x.fillStyle = '#3a271b'; x.fillRect(1802, 144, 106, 440);
+  x.fillStyle = '#d9a441'; x.beginPath(); x.arc(1812, 380, 6, 0, 6.283); x.fill();
+  x.fillStyle = grad(x, 0, 130, 0, 600, [[0, 'rgba(120,150,220,.28)'], [1, 'rgba(120,150,220,0)']]); x.fillRect(1802, 144, 106, 440);
+  const main = { c, p: 1 };
+  c = mk(Math.ceil((sc.w - W) * 1.3 + W), H); x = c.getContext('2d');
+  soft(x, 3, () => { x.fillStyle = '#0c0705'; x.fillRect(150, -10, 46, H + 20); x.fillRect(c.width - 260, -10, 46, H + 20); x.fillRect(0, 0, c.width, 26); });
+  L.layers = [main]; L.main = main; L.fg = { c, p: 1.3 };
+  return L;
+}
+
+/* --- lago: muelle al atardecer y de noche --------------------------- */
+function buildLake(night) {
+  const sc = night ? SC.s4 : SC.s3, lw = p => Math.ceil((sc.w - W) * p + W), r = rng(night ? 77 : 41), L = {}, hy = 380;
+  L.hy = hy;
+  L.sky = skyLayer(night
+    ? { stops: [[0, '#070b1a'], [0.5, '#16234a'], [0.85, '#2b3a66']], streak: '120,150,220', cloud: '60,80,130', clouds: 5, seed: 9, stars: 260,
+        sun: { x: 900, y: 150, r: 30, glow: '170,190,240', ga: 0.3, disc: '#eef2ff' } }
+    : { stops: [[0, '#1f2d58'], [0.5, '#6d5f8c'], [0.82, '#e79c7e'], [1, '#ffcf9c']], streak: '255,200,170', cloud: '250,170,160', clouds: 8, seed: 6, stars: 90,
+        sun: { x: 900, y: 180, r: 26, glow: '190,200,240', ga: 0.28, disc: '#f1f4ff' } });
+  let c = mk(lw(0.1), H), x = c.getContext('2d');
+  ridge(x, c.width, hy + 4, 150, night ? '#10183a' : '#44527c', night ? '#18224a' : '#7a6f92', r, 0.004); fogBand(x, c.width, hy, 30, night ? '90,110,170' : '255,190,170', 0.35);
+  const far = { c, p: 0.1 };
+  c = mk(lw(0.25), H); x = c.getContext('2d');
+  forest(x, c.width, hy + 6, 90, 150, 40, night ? '#0e1a2c' : '#2b4560', night ? '#070f1b' : '#17283f', null, r);
+  fogBand(x, c.width, hy, 24, night ? '80,100,160' : '255,190,170', 0.3);
+  const mid = { c, p: 0.25 };
+  c = mk(sc.w, H); x = c.getContext('2d');
+  // árboles de la orilla (izquierda)
+  forest(x, sc.w, sc.gy - 14, 400, 600, 150, night ? '#0f2230' : '#274d49', night ? '#060e14' : '#0d2220', night ? 'rgba(150,170,230,.18)' : 'rgba(255,190,130,.22)', r, -30, 700);
+  // tierra
+  x.fillStyle = grad(x, 0, sc.gy - 10, 0, H, [[0, night ? '#2b2b2a' : '#5e5238'], [1, night ? '#0e0e0f' : '#24211a']]);
+  x.beginPath(); x.moveTo(0, sc.gy - 8); x.lineTo(740, sc.gy - 8); x.quadraticCurveTo(800, sc.gy + 20, 820, H); x.lineTo(0, H); x.closePath(); x.fill();
+  grassTufts(x, 0, 740, sc.gy - 8, H, night ? '#31483a' : '#6f8a48', 120, r);
+  // muelle
+  const dx0 = 720, dx1 = sc.dockEnd;
+  for (let px = dx0 + 26; px < dx1; px += 190) { x.fillStyle = '#1c1410'; x.fillRect(px, sc.gy + 6, 16, H - sc.gy); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(px, sc.gy + 6, 4, H - sc.gy); }
+  x.fillStyle = grad(x, 0, sc.gy - 6, 0, sc.gy + 28, [[0, night ? '#5d4a3a' : '#9a7a58'], [1, night ? '#2a1f18' : '#4d3826']]); x.fillRect(dx0, sc.gy - 6, dx1 - dx0, 34);
+  for (let px = dx0; px < dx1; px += 46) { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(px, sc.gy - 6, 2.5, 34); }
+  x.fillStyle = 'rgba(255,230,180,.16)'; x.fillRect(dx0, sc.gy - 6, dx1 - dx0, 3);
+  x.fillStyle = '#1c1410'; x.fillRect(dx1 - 14, sc.gy - 70, 12, 76); x.fillRect(dx1 - 14, sc.gy - 76, 26, 8);
+  if (!night) {
+    // bote volcado
+    x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(520, sc.gy, 90, 9, 0, 0, 6.283); x.fill();
+    x.fillStyle = grad(x, 0, sc.gy - 56, 0, sc.gy, [[0, '#3c5a66'], [1, '#1f323b']]);
+    x.beginPath(); x.moveTo(430, sc.gy - 4); x.quadraticCurveTo(520, sc.gy - 84, 610, sc.gy - 4); x.closePath(); x.fill();
+    x.fillStyle = '#2d1f16'; x.fillRect(430, sc.gy - 8, 180, 6);
+    // bolsa con faroles
+    x.fillStyle = '#6b4a2e'; rr(x, 730, sc.gy - 58, 54, 56, 8); x.fill();
+    x.fillStyle = '#f0d9a8'; for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(742 + i * 14, sc.gy - 60, 8, 12, 0, 0, 6.283); x.fill(); }
+  }
+  const main = { c, p: 1 };
+  c = mk(lw(1.25), H); x = c.getContext('2d');
+  soft(x, 4, () => {
+    x.fillStyle = night ? '#04070b' : '#0a1210';
+    for (let i = 0; i < 70; i++) { const fx = r() * c.width, hh = 70 + r() * 120; x.beginPath(); x.moveTo(fx, H + 8); x.quadraticCurveTo(fx + (r() * 30 - 15), H - hh * 0.6, fx + (r() * 40 - 20), H - hh); x.lineTo(fx + 8, H + 8); x.fill(); }
+    pine(x, 120, 120, 420, night ? '#05080d' : '#0d1c19', night ? '#04070b' : '#08120f', null, r);
+  });
+  L.layers = [far, mid, main]; L.far = far; L.mid = mid; L.main = main; L.fg = { c, p: 1.25 };
+  L.ripples = Array.from({ length: 70 }, () => ({ x: r() * W, y: hy + 12 + r() * (H - hy - 12), w: 20 + r() * 80, ph: r() * 6 }));
+  return L;
+}
+
+/* ================================================================== */
+/*  Escenas y estado                                                   */
+/* ================================================================== */
+const SC = {
+  s1: { id: 's1', act: 'Acto I', name: 'El sendero', w: 2400, gy: 620, minX: 110, maxX: 2260, spawn: 260, mood: 's1', sun: { x: 340, y: 300 }, sunSide: -1, rim: '255,190,110', shade: 'rgba(40,40,80,.22)', tint: 'rgba(255,150,80,.13)', rays: true, pollen: 'warm', next: 's2' },
+  s2: { id: 's2', act: 'Acto II', name: 'La cabaña', w: 1850, gy: 640, minX: 130, maxX: 1740, spawn: 210, mood: 's2', sun: { x: 1400, y: 470 }, sunSide: 1, rim: '255,170,100', shade: 'rgba(30,14,10,.22)', tint: 'rgba(255,130,60,.11)', interior: true, pollen: 'dust', next: 's3' },
+  s3: { id: 's3', act: 'Acto III', name: 'El muelle', w: 1900, gy: 612, minX: 110, maxX: 1620, dockEnd: 1660, spawn: 230, mood: 's3', sun: { x: 900, y: 180 }, sunSide: 1, rim: '170,190,255', shade: 'rgba(20,30,70,.3)', tint: 'rgba(110,100,190,.14)', lake: true, pollen: 'fire', next: 's4' },
+  s4: { id: 's4', act: 'Acto IV', name: 'Linternas', w: 1500, gy: 612, minX: 110, maxX: 1260, dockEnd: 1300, spawn: 1000, mood: 's4', sun: { x: 900, y: 150 }, sunSide: 1, rim: '255,190,120', shade: 'rgba(8,14,40,.38)', tint: 'rgba(60,70,160,.16)', lake: true, night: true, pollen: 'fire', next: null },
+};
+let sc = null, layers = null, hot = [], cam = 0, camT = 0, clock = 0;
+let mode = 'title';
+const f = {};
+let decisions = [], notes = new Set(), busy = false, pendingNext = false;
+const fx = { head: 0, headOn: false };
+let particles = [], lanterns = [];
+
+const luna = { kind: 'luna', x: 260, facing: 1, walk: 0, goal: null, gs: 140, res: null, visible: true };
+const tomas = { kind: 'tomas', x: 150, facing: 1, walk: 0, goal: null, gs: 140, res: null, visible: true, mode: 'follow' };
+const nestor = { kind: 'nestor', x: 500, facing: 1, walk: 0, goal: null, gs: 90, res: null, visible: false };
+let lunaTarget = null, pending = null;
+
+function resetState() {
+  Object.assign(f, { trust: 0, pushed: false, lie: false, letter: null, read: false, confessed: false, stopped: false, dadView: null, dadMeet: null, tomasStays: true, exposed: false });
+  decisions = []; notes = new Set(); busy = false; pendingNext = false; lanterns = [];
+  fx.head = 0; fx.headOn = false; nestor.visible = false; tomas.visible = true; tomas.mode = 'follow'; luna.visible = true;
+}
+resetState();
+
+/* ---------- carga de escena ---------- */
+function loadScene(id) {
+  sc = SC[id];
+  layers = sc.interior ? buildInterior() : sc.lake ? buildLake(!!sc.night) : buildForest();
+  hot = (HOT[id] || []).map(h => Object.assign({ done: false }, h));
+  luna.x = sc.spawn; luna.facing = 1; luna.walk = 0; luna.goal = null; lunaTarget = null; pending = null;
+  tomas.visible = true; tomas.mode = 'follow'; tomas.goal = null; tomas.x = Math.max(sc.minX - 40, sc.spawn - 110); tomas.walk = 0;
+  nestor.visible = false; lanterns = fx.keepLanterns ? lanterns : [];
+  cam = camT = clamp(luna.x - W * 0.42, 0, sc.w - W);
+  initParticles(); setMood(sc.mood);
+  if (id === 's3') { tomas.mode = 'stay'; tomas.x = 1500; tomas.facing = 1; }
+  if (id === 's4') { luna.x = 1000; luna.facing = 1; tomas.mode = 'stay'; tomas.x = 910; tomas.facing = 1; tomas.visible = f.tomasStays; camT = cam = clamp(luna.x - W * 0.5, 0, sc.w - W); }
+}
+function initParticles() {
+  const r = Math.random; particles = [];
+  const n = sc.pollen === 'fire' ? 36 : 70;
+  for (let i = 0; i < n; i++) particles.push({ x: r() * W, y: r() * H, vx: (r() - 0.5) * 8, vy: -2 - r() * 6, r: 0.8 + r() * 2, a: 0.2 + r() * 0.6, ph: r() * 6, z: 0.3 + r() * 0.9 });
+}
+
+/* ================================================================== */
+/*  Personajes                                                         */
+/* ================================================================== */
+const pcv = mk(380, 380), pg = pcv.getContext('2d');
+const KIND = {
+  luna: { s: 0.98, skin: '#e9bb9b', hair: '#2a1b18', pants: '#2c3446', shoe: '#e1dccd', top: '#40594a', top2: '#556f5d' },
+  tomas: { s: 1.1, skin: '#dcac8c', hair: '#3a2a20', pants: '#3a404c', shoe: '#1d1f24', top: '#59647a', top2: '#6a7690' },
+  nestor: { s: 1.1, skin: '#d2a182', hair: '#5a5148', pants: '#2f3b52', shoe: '#3b2a1c', top: '#8a2f2a', top2: '#a43c34' },
+};
+function limb(c, x0, y0, x1, y1, x2, y2, col, wd) { c.strokeStyle = col; c.lineWidth = wd; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function leg(c, hx, hy, a1, bend, col, shoe) {
+  const kx = hx + Math.sin(a1) * 52, ky = hy + Math.cos(a1) * 52, a2 = a1 - bend, fx2 = kx + Math.sin(a2) * 52, fy2 = ky + Math.cos(a2) * 52;
+  limb(c, hx, hy, kx, ky, fx2, fy2, col, 17);
+  c.fillStyle = shoe; c.beginPath(); c.ellipse(fx2 + 8, fy2 + 3, 15, 7, 0, 0, 6.283); c.fill();
+}
+function drawPerson(p, t) {
+  const k = KIND[p.kind], s = k.s, c = pg;
+  c.clearRect(0, 0, 380, 380); c.save(); c.translate(190, 335); c.scale(p.facing * s, s);
+  const moving = p.walk > 0.01, ph = t * 9.5 + (p.kind === 'tomas' ? 1.3 : 0), sw = moving ? Math.sin(ph) : 0;
+  const bob = moving ? Math.abs(Math.cos(ph)) * 4 : Math.sin(t * 1.6) * 1.2;
+  c.translate(0, -bob * 0.5);
+  const hipY = -104;
+  // brazo trasero
+  const arm = (side) => {
+    const a = (moving ? -sw * 0.55 * side : 0.04 * side) - 0.05, sx = 0, sy = -166;
+    const ex = sx + Math.sin(a) * 32, ey = sy + Math.cos(a) * 32, hx = ex + Math.sin(a - 0.25) * 30, hy = ey + Math.cos(a - 0.25) * 30;
+    limb(c, sx, sy, ex, ey, hx, hy, k.top, 13);
+    c.fillStyle = k.skin; c.beginPath(); c.arc(hx, hy, 6.5, 0, 6.283); c.fill();
+  };
+  if (p.kind === 'tomas') { c.fillStyle = '#6a4a2e'; rr(c, -34, -168, 20, 60, 7); c.fill(); }
+  if (p.kind === 'luna') { // pelo largo atrás
+    c.fillStyle = k.hair; c.beginPath(); c.ellipse(-5, -194, 24, 34, 0.1, 0, 6.283); c.fill();
+  }
+  arm(-1);
+  leg(c, -4, hipY, moving ? Math.sin(ph + Math.PI) * 0.6 : -0.05, moving ? Math.max(0, Math.cos(ph + Math.PI)) * 0.55 : 0, k.pants, k.shoe);
+  // torso
+  const tl = p.kind === 'luna' ? -80 : p.kind === 'nestor' ? -92 : -96;
+  c.fillStyle = grad(c, -16, 0, 18, 0, [[0, k.top], [1, k.top2]]);
+  rr(c, -17, -172, 35, 172 + tl, 9); c.fill();
+  if (p.kind === 'nestor') { c.strokeStyle = 'rgba(20,6,6,.4)'; c.lineWidth = 2; for (let i = -12; i < 18; i += 9) { c.beginPath(); c.moveTo(i, -170); c.lineTo(i, tl); c.stroke(); } for (let j = -160; j < tl; j += 12) { c.beginPath(); c.moveTo(-17, j); c.lineTo(18, j); c.stroke(); } }
+  if (p.kind === 'luna') { c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(1, -170); c.lineTo(1, tl); c.stroke(); }
+  if (p.kind === 'tomas') { c.fillStyle = 'rgba(0,0,0,.14)'; rr(c, -10, -128, 22, 18, 4); c.fill(); c.fillStyle = k.top2; c.beginPath(); c.ellipse(-8, -172, 11, 8, 0, 0, 6.283); c.fill(); }
+  leg(c, 5, hipY, moving ? Math.sin(ph) * 0.6 : 0.05, moving ? Math.max(0, Math.cos(ph)) * 0.55 : 0, k.pants, k.shoe);
+  // cuello y cabeza
+  c.fillStyle = k.skin; c.fillRect(-6, -182, 13, 14);
+  if (p.kind === 'luna') { c.fillStyle = '#b4492e'; rr(c, -13, -181, 30, 13, 5); c.fill(); const sway = Math.sin(t * 2 + 1) * 3; c.beginPath(); c.moveTo(-12, -172); c.quadraticCurveTo(-20 + sway, -150, -14 + sway, -128); c.lineTo(-4 + sway, -130); c.lineTo(-2, -170); c.closePath(); c.fill(); }
+  c.fillStyle = k.skin; c.beginPath(); c.ellipse(3, -202, 20, 23, 0, 0, 6.283); c.fill();
+  if (p.kind === 'nestor') { c.fillStyle = 'rgba(70,64,56,.35)'; c.beginPath(); c.ellipse(5, -192, 17, 15, 0, 0.1, Math.PI - 0.1); c.fill(); }
+  // pelo
+  c.fillStyle = k.hair;
+  if (p.kind === 'luna') { c.beginPath(); c.ellipse(2, -210, 22, 17, 0, Math.PI, 6.283); c.fill(); c.beginPath(); c.moveTo(-18, -208); c.quadraticCurveTo(-24, -170, -12, -160); c.lineTo(-8, -190); c.closePath(); c.fill(); c.beginPath(); c.moveTo(0, -222); c.quadraticCurveTo(22, -216, 20, -198); c.quadraticCurveTo(8, -206, 0, -222); c.fill(); }
+  else if (p.kind === 'tomas') { c.beginPath(); c.ellipse(1, -212, 22, 15, 0, Math.PI, 6.283); c.fill(); for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-14 + i * 8, -216); c.lineTo(-10 + i * 8, -232 + (i % 2) * 4); c.lineTo(-4 + i * 8, -214); c.fill(); } c.beginPath(); c.ellipse(-14, -196, 7, 12, 0, 0, 6.283); c.fill(); }
+  else { c.fillStyle = '#26282c'; c.beginPath(); c.ellipse(2, -214, 22, 14, 0, Math.PI, 6.283); c.fill(); c.fillRect(2, -216, 32, 6); c.fillStyle = k.hair; c.beginPath(); c.ellipse(-14, -198, 6, 10, 0, 0, 6.283); c.fill(); }
+  // cara
+  c.fillStyle = '#1b120e'; c.beginPath(); c.ellipse(13, -203, 2.2, 3, 0, 0, 6.283); c.fill();
+  c.strokeStyle = 'rgba(30,20,14,.8)'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(8, -210); c.lineTo(18, -211); c.stroke();
+  c.strokeStyle = 'rgba(120,70,50,.6)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(22, -200); c.lineTo(25, -195); c.lineTo(21, -194); c.stroke();
+  c.beginPath(); c.moveTo(12, -188); c.quadraticCurveTo(16, -186, 20, -189); c.stroke();
+  arm(1);
+  c.restore();
+  // luz y color integrados con la escena
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = sc.shade; c.fillRect(0, 0, 380, 380);
+  const gx0 = 190 - sc.sunSide * 40, gx1 = 190 + sc.sunSide * 8;
+  c.fillStyle = grad(c, gx0, 0, gx1, 0, [[0, 'rgba(' + sc.rim + ',.5)'], [1, 'rgba(' + sc.rim + ',0)']]); c.fillRect(0, 0, 380, 380);
+  c.globalCompositeOperation = 'source-over';
+  g.fillStyle = 'rgba(0,0,0,' + (sc.night ? 0.4 : 0.3) + ')'; g.beginPath(); g.ellipse(p.x - cam, sc.gy + 2, 44 * s, 9, 0, 0, 6.283); g.fill();
+  g.drawImage(pcv, p.x - cam - 190, sc.gy - 335);
+}
+
+/* ================================================================== */
+/*  Audio                                                              */
+/* ================================================================== */
+let AC = null, master = null, verb = null, musicOn = true, windG = null, waterG = null, chordI = 0, beatN = 0, nextT = 0, moodKey = 's1', stepT = 0;
+const M = n => 440 * Math.pow(2, (n - 69) / 12);
+const MUS = {
+  s1: [{ pad: [50, 57, 61], arp: [62, 66, 69, 73, 69, 66] }, { pad: [47, 54, 57], arp: [59, 62, 66, 69, 66, 62] }, { pad: [43, 50, 54], arp: [55, 59, 62, 66, 62, 59] }, { pad: [45, 52, 56], arp: [57, 61, 64, 69, 64, 61] }],
+  s2: [{ pad: [38, 45, 53], arp: [62, 65, 69, 74, 69, 65] }, { pad: [46, 53, 58], arp: [58, 62, 65, 70, 65, 62] }, { pad: [41, 48, 57], arp: [60, 65, 69, 72, 69, 65] }, { pad: [48, 52, 55], arp: [60, 64, 67, 72, 67, 64] }],
+  s3: [{ pad: [45, 52, 57], arp: [57, 60, 64, 69, 64, 60] }, { pad: [41, 48, 53], arp: [53, 57, 60, 65, 60, 57] }, { pad: [48, 55, 60], arp: [60, 64, 67, 72, 67, 64] }, { pad: [43, 50, 55], arp: [55, 59, 62, 67, 62, 59] }],
+  s4: [{ pad: [41, 48, 53], arp: [65, 69, 72, 76, 72, 69] }, { pad: [38, 45, 50], arp: [62, 65, 69, 72, 69, 65] }, { pad: [46, 53, 58], arp: [58, 62, 65, 69, 65, 62] }, { pad: [48, 55, 60], arp: [60, 64, 67, 72, 67, 64] }],
+  good: [{ pad: [48, 55, 60], arp: [60, 64, 67, 72, 76, 72] }, { pad: [41, 48, 53], arp: [65, 69, 72, 76, 72, 69] }, { pad: [43, 50, 55], arp: [67, 71, 74, 79, 74, 71] }, { pad: [48, 55, 60], arp: [60, 64, 67, 72, 67, 64] }],
+  sad: [{ pad: [45, 52, 57], arp: [57, 60, 64, 69] }, { pad: [41, 48, 53], arp: [53, 56, 60, 65] }, { pad: [36, 43, 48], arp: [48, 52, 55, 60] }, { pad: [40, 47, 52], arp: [52, 55, 59, 64] }],
+};
+function initAudio() {
+  if (AC) { try { AC.resume(); } catch (e) {} return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; return; }
+  master = AC.createGain(); master.gain.value = musicOn ? 0.8 : 0; master.connect(AC.destination);
+  const len = AC.sampleRate * 2.6, ir = AC.createBuffer(2, len, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  const cv2 = AC.createConvolver(); cv2.buffer = ir; verb = AC.createGain(); verb.gain.value = 0.9; verb.connect(cv2);
+  const vo = AC.createGain(); vo.gain.value = 0.55; cv2.connect(vo); vo.connect(master);
+  const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const mkNoise = (type, freq, q) => { const s = AC.createBufferSource(); s.buffer = nb; s.loop = true; const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = freq; fl.Q.value = q; const gn = AC.createGain(); gn.gain.value = 0; s.connect(fl); fl.connect(gn); gn.connect(master); s.start(); return { gn, fl }; };
+  const w = mkNoise('bandpass', 420, 0.5), wl = AC.createOscillator(), wg = AC.createGain(); wl.frequency.value = 0.07; wg.gain.value = 160; wl.connect(wg); wg.connect(w.fl.frequency); wl.start();
+  windG = w.gn; waterG = mkNoise('lowpass', 520, 0.7).gn;
+  nextT = AC.currentTime + 0.3; setInterval(tick, 120); setMood(moodKey);
+}
+function setMood(m) {
+  moodKey = m; chordI = 0; beatN = 0;
+  if (!AC) return;
+  const s = SC[m]; const t0 = AC.currentTime;
+  windG.gain.setTargetAtTime(m === 's2' ? 0.012 : 0.04, t0, 1.2);
+  waterG.gain.setTargetAtTime(s && s.lake ? 0.05 : 0, t0, 1.2);
+}
+function pluck(freq, t, vol) {
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), gn = AC.createGain(), lp = AC.createBiquadFilter();
+  o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = freq; o2.frequency.value = freq * 2; lp.type = 'lowpass'; lp.frequency.value = 2600;
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.006); gn.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+  o.connect(lp); o2.connect(lp); lp.connect(gn); gn.connect(master); const s = AC.createGain(); s.gain.value = 0.7; gn.connect(s); s.connect(verb);
+  o.start(t); o2.start(t); o.stop(t + 1.9); o2.stop(t + 1.9);
+}
+function pad(notes2, t, dur) {
+  notes2.forEach(n => {
+    const o = AC.createOscillator(), gn = AC.createGain(), lp = AC.createBiquadFilter();
+    o.type = 'sine'; o.frequency.value = M(n); o.detune.value = (Math.random() - 0.5) * 8; lp.type = 'lowpass'; lp.frequency.value = 900;
+    gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(0.05, t + 2.2); gn.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); lp.connect(gn); gn.connect(master); gn.connect(verb); o.start(t); o.stop(t + dur + 0.1);
+  });
+}
+function tick() {
+  if (!AC || AC.state !== 'running') return;
+  const set = MUS[moodKey] || MUS.s1, step = moodKey === 'sad' ? 0.9 : 0.58;
+  while (nextT < AC.currentTime + 0.4) {
+    const ch = set[chordI % set.length], idx = beatN % 6;
+    if (idx === 0 && (beatN % 12 === 0)) pad(ch.pad, nextT, 7.5);
+    if (Math.random() > 0.2) pluck(M(ch.arp[idx % ch.arp.length]), nextT, 0.07 + (idx === 0 ? 0.03 : 0));
+    if (idx === 3 && Math.random() < 0.3) pluck(M(ch.arp[0] + 12), nextT + step / 2, 0.035);
+    beatN++; if (beatN % 12 === 0) chordI++;
+    nextT += step;
+  }
+  if (sc && sc.night && Math.random() < 0.05) cricket();
+}
+function cricket() {
+  const t = AC.currentTime;
+  for (let i = 0; i < 3; i++) { const o = AC.createOscillator(), gn = AC.createGain(); o.frequency.value = 4300; gn.gain.setValueAtTime(0.0001, t + i * 0.06); gn.gain.exponentialRampToValueAtTime(0.008, t + i * 0.06 + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.06 + 0.05); o.connect(gn); gn.connect(master); o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.06); }
+}
+function blip(f1, dur, vol, type) {
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), gn = AC.createGain();
+  o.type = type || 'sine'; o.frequency.value = f1; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn); gn.connect(master); gn.connect(verb); o.start(t); o.stop(t + dur + 0.05);
+}
+function stepSfx() {
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), gn = AC.createGain(), lp = AC.createBiquadFilter();
+  const wood = sc && sc.lake && luna.x > 720;
+  o.type = 'triangle'; o.frequency.setValueAtTime(wood ? 160 : 90, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.1);
+  lp.type = 'lowpass'; lp.frequency.value = wood ? 700 : 300; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(wood ? 0.09 : 0.06, t + 0.008); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(lp); lp.connect(gn); gn.connect(master); o.start(t); o.stop(t + 0.15);
+}
+const sfx = {
+  pick() { blip(720, 0.12, 0.08, 'triangle'); },
+  note() { blip(880, 0.5, 0.07); setTimeout(() => blip(1320, 0.6, 0.05), 90); },
+  ripple() { blip(196, 1.6, 0.09, 'sine'); setTimeout(() => blip(294, 1.4, 0.05), 160); },
+  engine() { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), gn = AC.createGain(), lp = AC.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(130, t + 3); lp.type = 'lowpass'; lp.frequency.value = 260; gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(0.1, t + 0.5); gn.gain.linearRampToValueAtTime(0.0001, t + 4); o.connect(lp); lp.connect(gn); gn.connect(master); o.start(t); o.stop(t + 4.2); },
+  lantern() { blip(523, 1.2, 0.06, 'triangle'); setTimeout(() => blip(784, 1.6, 0.05, 'triangle'), 120); },
+};
+
+/* ================================================================== */
+/*  Texto, diálogo y decisiones                                        */
+/* ================================================================== */
+const dlg = $('dlg'), whoEl = $('who'), txtEl = $('txt'), moreEl = $('more'), choicesEl = $('choices'), timerEl = $('timer'), timerBar = $('timerBar');
+let full = '', shown = 0, typing = false, resSay = null, choiceRes = null, timerLeft = 0, timerMax = 0, timerDef = 0;
+const WHO = { Luna: 'luna', 'Tomás': 'tomas', 'Néstor': 'nestor', Carta: 'carta' };
+
+function say(who, text, style) {
+  return new Promise(res => {
+    mode = 'talk'; dlg.hidden = false; choicesEl.hidden = true; timerEl.hidden = true;
+    whoEl.textContent = who || ''; whoEl.className = 'who ' + (WHO[who] || ''); whoEl.hidden = !who;
+    dlg.className = 'dlg ' + (style || ''); stage.classList.toggle('mem', style === 'memory');
+    full = typeof text === 'function' ? text() : text; shown = 0; typing = true; txtEl.textContent = ''; moreEl.style.visibility = 'hidden'; resSay = res;
+  });
+}
+function advance() {
+  if (mode !== 'talk') return;
+  if (typing) { typing = false; txtEl.textContent = full; moreEl.style.visibility = 'visible'; return; }
+  if (resSay) { const r = resSay; resSay = null; r(); }
+}
+function choose(n) {
+  return new Promise(res => {
+    mode = 'choice'; dlg.hidden = true; stage.classList.remove('mem'); choicesEl.innerHTML = '';
+    n.opts.forEach((o, i) => {
+      const b = document.createElement('button'); b.type = 'button';
+      const k = document.createElement('kbd'); k.textContent = (i + 1); const sp = document.createElement('span'); sp.textContent = o.label;
+      b.appendChild(k); b.appendChild(sp); b.addEventListener('click', e => { e.stopPropagation(); pick(i); }); choicesEl.appendChild(b);
+    });
+    choiceRes = { res, n }; choicesEl.hidden = false;
+    if (n.timed) { timerMax = timerLeft = n.timed; timerDef = n.def || 0; timerEl.hidden = false; } else timerEl.hidden = true;
+    const first = choicesEl.querySelector('button'); if (first) try { first.focus({ preventScroll: true }); } catch (e) {}
+  });
+}
+function pick(i) {
+  if (!choiceRes) return;
+  const { res, n } = choiceRes; choiceRes = null; choicesEl.hidden = true; timerEl.hidden = true; sfx.pick(); res(n.opts[i]);
+}
+function endTalk() { dlg.hidden = true; choicesEl.hidden = true; timerEl.hidden = true; stage.classList.remove('mem'); mode = 'explore'; }
+
+const toastEl = $('toast'), toastTxt = $('toastTxt'); let toastTm = 0;
+function toast(text, ms) { toastTxt.textContent = text; toastEl.classList.add('show'); clearTimeout(toastTm); toastTm = setTimeout(() => toastEl.classList.remove('show'), ms || 3200); }
+
+function apply(o) { if (!o) return; for (const k in o) { if (k === 'trust') f.trust += o[k]; else f[k] = o[k]; } }
+async function run(nodes) { for (const n of nodes) await exec(n); }
+async function exec(n) {
+  if (typeof n === 'function') return n();
+  switch (n.t) {
+    case 'say': return say(n.who, n.text, n.style);
+    case 'choice': {
+      const o = await choose(n); apply(o.set); if (o.log) decisions.push(o.log);
+      if (o.big) { toast(typeof o.big === 'string' ? o.big : 'El lago recordará esto.'); sfx.ripple(); }
+      if (o.next) await run(o.next); return;
+    }
+    case 'if': return run(n.cond() ? n.then : (n.else || []));
+    case 'note': return addNote(n.id);
+    case 'set': return apply(n.o);
+  }
+}
+const L = (text, style) => ({ t: 'say', who: 'Luna', text, style });
+const TH = text => ({ t: 'say', who: 'Luna', text, style: 'thought' });
+const T = text => ({ t: 'say', who: 'Tomás', text });
+const N = text => ({ t: 'say', who: 'Néstor', text });
+const MEM = text => ({ t: 'say', who: '', text, style: 'memory' });
+const LET = text => ({ t: 'say', who: 'Carta', text, style: 'letter' });
+const NOTE = id => ({ t: 'note', id });
+
+/* ---------- cuaderno ---------- */
+const NOTES = {
+  n1: ['La piedra del sol', 'Abril la pintó con témperas y se le corrió el amarillo. La dejó en el camino «para que los duendes supieran cuál era nuestra casa».'],
+  n2: ['Se vende', 'Papá vende la cabaña. Me enteré por una vecina, como casi todo lo que sé de él.'],
+  n3: ['El piloto amarillo', 'Sigue en el gancho. Esa noche le dije «andate» y subí el volumen. Nadie lo sabe.'],
+  n4: ['La carta de papá', 'Veintiséis meses sin tomar. Dice que la sacó él del lago y que llegó tarde. Que el sábado va a estar en el muelle.'],
+  n5: ['El agujero', 'Dos semanas antes. La mano de papá, la pared, y mamá que ya no estaba.'],
+  n6: ['El último tablón', 'El piloto de Abril apareció doblado con cuidado sobre el muelle. Alguien lo puso ahí antes de que llegara la policía.'],
+  n7: ['Los faroles', 'Abril decía que cada farol lleva un deseo hasta las estrellas. Compré tres.'],
+  n8: ['El casete', '«ABRI». Cantaba horrible. Daría lo que fuera por escucharla de nuevo.'],
+};
+function addNote(id) { if (notes.has(id)) return; notes.add(id); toast('Nueva página en el cuaderno'); sfx.note(); }
+function renderJournal() {
+  const box = $('jList'); box.innerHTML = '';
+  if (!notes.size) { const p = document.createElement('p'); p.textContent = 'Todavía no escribí nada. Voy a anotar lo que encuentre.'; box.appendChild(p); return; }
+  Object.keys(NOTES).forEach(id => { if (!notes.has(id)) return; const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = NOTES[id][0]; p.textContent = NOTES[id][1]; box.appendChild(h); box.appendChild(p); });
+}
+function openJournal() { if (mode !== 'explore') return; renderJournal(); $('journal').hidden = false; mode = 'journal'; }
+function closeJournal() { $('journal').hidden = true; if (mode === 'journal') mode = 'explore'; stage.focus(); }
+
+/* ================================================================== */
+/*  Guion                                                              */
+/* ================================================================== */
+const LETTER = [
+  LET('Luna, Tomás:'),
+  LET('Sé que no tienen por qué leer esto.'),
+  LET('Hace veintiséis meses que no tomo. No se los digo para que me perdonen, se los digo porque es verdad.'),
+  LET('Esa noche me desperté a las tres. La cama de Abril estaba vacía. Corrí al lago. La saqué yo. Llegué tarde.'),
+  LET('Nunca se los conté porque pensé que me iban a odiar más. Después entendí que el que los dejó solos con eso fui yo.'),
+  LET('Vendo la cabaña. No puedo volver. El sábado a la tarde voy a estar en el muelle. Si no quieren verme, lo entiendo.'),
+  LET('Papá.'),
+];
+const reqLeft = () => hot.filter(h => h.req && !h.done).length;
+const exitHot = (id, x, label, nodesBefore) => ({
+  id, x, y: 470, label, exit: true,
+  script: [
+    { t: 'if', cond: () => reqLeft() > 0, then: [TH(() => 'Todavía no. Antes quiero mirar: ' + hot.filter(h => h.req && !h.done).map(h => h.label.toLowerCase()).join(' y ') + '.')], else: [...(nodesBefore || []), () => { pendingNext = true; }] },
+  ],
+});
+
+const HOT = {
+  s1: [
+    { id: 'stone', x: 560, y: 520, label: 'Piedra pintada', req: true, script: [
+      TH('El sol de Abril. Lo pintó con las témperas de la escuela y se le corrió el amarillo.'),
+      MEM('«¡Luna, mirá! ¡Le puse cara!», me gritó, con las manos llenas de sol, y se rió tan fuerte que espantó a los pájaros.'),
+      NOTE('n1'),
+      T('La dejó para que los duendes supieran cuál era nuestra casa.'),
+      TH('No sabía que él también se acordaba.'),
+    ] },
+    { id: 'sign', x: 1280, y: 450, label: 'Cartel', req: true, script: [
+      TH('«SE VENDE. Cabaña y terreno. Consultas: N. Ferreyra».'),
+      TH('Papá vende la cabaña. Me enteré por una vecina, como casi todo lo que sé de él.'),
+      T('¿Vos sabías?'),
+      { t: 'choice', opts: [
+        { label: '«No. Me enteré hace una semana».', set: { trust: 1 }, log: 'Le dijiste la verdad sobre el cartel.', next: [T('Entonces somos dos los que no sabíamos nada.')] },
+        { label: '«No quiero hablar de él».', log: 'Evitaste hablar de papá.', next: [T('Bueno. Pero en algún momento vamos a tener que hacerlo.')] },
+      ] },
+      NOTE('n2'),
+    ] },
+    { id: 'tomas1', dyn: 'tomas', y: 420, label: 'Hablar con Tomás', script: [
+      T('No dormí. Manejé toda la noche pensando que iba a dar la vuelta en cada cruce.'),
+      TH('Se le notan las ojeras. Tiene la misma cara que papá cuando fingía que todo estaba bien.'),
+      { t: 'choice', opts: [
+        { label: 'Ofrecerle un mate.', set: { trust: 1 }, log: 'Le diste un mate a Tomás.', big: 'Tomás lo va a recordar.', next: [T('Lo cebás igual de amargo que antes.'), L('Es lo único que me sale.'), TH('Casi se ríe. Casi.')] },
+        { label: 'Dejarlo tranquilo.', log: 'Dejaste a Tomás tranquilo.', next: [TH('A veces el silencio también es una forma de cuidar. O de esconderse.')] },
+      ] },
+    ] },
+    exitHot('exit1', 2085, 'Seguir hacia la cabaña'),
+  ],
+  s2: [
+    { id: 'coat', x: 300, y: 330, label: 'Piloto amarillo', req: true, script: [
+      TH('Papá lo colgó ahí cuando lo trajeron de la orilla. Nadie se animó a moverlo en tres años.'),
+      MEM('Esa noche me puse los auriculares para no escucharlo gritar. Para no escucharla llorar a ella.'),
+      MEM('«¡Andate! ¡Dejame en paz!», le dije a Abril. Y cerré la puerta. Y subí el volumen.'),
+      TH('No se lo conté a nadie. Ni a Tomás. Ni a la psicóloga de la tía.'),
+      NOTE('n3'),
+    ] },
+    { id: 'hole', x: 580, y: 380, label: 'Agujero en la pared', script: [
+      T('Eso fue papá. Dos semanas antes. Con la mano abierta contra la pared, a veinte centímetros de mi cara.'),
+      NOTE('n5'),
+      { t: 'choice', opts: [
+        { label: '«No lo justifica. Pero tampoco lo explica todo».', set: { dadView: 'complex', trust: 1 }, log: 'Dijiste que papá no era sólo lo que hizo.', next: [T('Me gustaría que fuera tan simple como odiarlo.')] },
+        { label: '«Merecía quedarse solo».', set: { dadView: 'hate' }, log: 'Dijiste que papá merecía quedarse solo.', next: [T('Yo quería decir eso hace años. Ahora no sé.')] },
+        { label: 'Tocar el borde del agujero sin decir nada.', log: 'Te quedaste callada frente al agujero.', next: [TH('Todavía tiene astillas. Las yemas de los dedos me duelen un poco.')] },
+      ] },
+    ] },
+    { id: 'radio', x: 1090, y: 330, label: 'Radiograbador', script: [
+      TH('Hay un casete adentro. Con letra de nena: «ABRI».'),
+      { t: 'choice', opts: [
+        { label: 'Apretar play.', set: { trust: 1 }, log: 'Escucharon juntos el casete de Abril.', big: 'Tomás lo va a recordar.', next: [
+          MEM('Abril cantando una canción de la tele, mal, con la letra inventada. Y la voz de Tomás de fondo: «¡Abri, apagá eso!».'),
+          T('Le dije que cantaba horrible.'), L('Cantaba horrible.'), T('Daría lo que fuera por escucharla de nuevo cantar horrible.'), NOTE('n8'),
+        ] },
+        { label: 'No. Todavía no.', log: 'No pudiste escuchar el casete.', next: [TH('Hay cosas que no puedo escuchar todavía.')] },
+      ] },
+    ] },
+    { id: 'letter', x: 1330, y: 440, label: 'Sobre en la mesa', req: true, script: [
+      TH('Un sobre blanco. «Para Luna y Tomás», con la letra torcida de papá.'),
+      T('Estaba antes de que llegáramos. Lo dejaron hace poco.'),
+      { t: 'choice', opts: [
+        { label: 'Leerla juntos, en voz alta.', set: { letter: 'together', read: true, trust: 2 }, log: 'Leyeron juntos la carta de papá.', big: 'Tomás lo va a recordar.', next: [...LETTER, NOTE('n4'), T('…'), T('Veintiséis meses.')] },
+        { label: 'Leerla yo primero.', set: { letter: 'alone', read: true, trust: -1 }, log: 'Leíste la carta de papá a solas.', next: [
+          TH('Leo. Se me traba el aire en la tercera línea. Y más abajo, otra vez.'), NOTE('n4'),
+          T('¿Qué dice?'),
+          { t: 'choice', opts: [
+            { label: 'Contarle todo.', set: { trust: 1 }, log: 'Le contaste a Tomás lo que decía la carta.', next: [L('Dice que la sacó él. Que llegó tarde. Y que no toma hace dos años.'), T('Dos años.')] },
+            { label: '«Nada importante. Que vende la cabaña».', set: { lie: true, trust: -1 }, log: 'Le mentiste a Tomás sobre la carta.', next: [T('Ah. Claro.'), TH('Mentí. Y la carta me pesa más ahora.')] },
+          ] },
+        ] },
+        { label: 'Dejarla sin abrir.', set: { letter: 'unopened' }, log: 'Dejaste la carta sin abrir.', next: [TH('Hay cosas que no se abren un día cualquiera. Quizás nunca.'), T('Como quieras.')] },
+        { label: 'Meterla en la estufa.', set: { letter: 'burned', trust: -1 }, log: 'Quemaste la carta de papá sin leerla.', big: 'Algo se quemó con ella.', next: [T('¡Ni siquiera sabés qué decía!'), TH('Tampoco sé si hice bien. El papel se enrosca y el fuego se lo come.')] },
+      ] },
+    ] },
+    { id: 'photo', x: 1566, y: 320, label: 'Foto familiar', script: [
+      TH('Los cinco en el muelle. Mamá todavía estaba. Abril con el diente de adelante torcido.'),
+      TH('Papá, con el brazo sobre todos, como si pudiera cubrirnos.'),
+      T('Él también se veía contento. Eso es lo que no me deja odiarlo del todo.'),
+    ] },
+    exitHot('exit2', 1760, 'Salir hacia el muelle'),
+  ],
+  s3: [
+    { id: 'edge', x: 1180, y: 520, label: 'Último tablón', script: [
+      MEM('Al otro día lo encontraron acá. El piloto amarillo estaba doblado sobre el último tablón, con cuidado, como si alguien lo hubiera puesto.'),
+      TH('Alguien estuvo acá antes que la policía. Alguien que se tomó el trabajo de doblarlo.'),
+      NOTE('n6'),
+    ] },
+    { id: 'boat', x: 520, y: 500, label: 'Bote volcado', script: [
+      T('Papá nos enseñó a remar en ese bote. Era bueno. Paciente. Eso es lo peor.'),
+      TH('Me pregunto si uno puede ser las dos cosas a la vez. Parece que sí.'),
+    ] },
+    { id: 'bag', x: 757, y: 520, label: 'Faroles de papel', req: true, script: [
+      TH('Tres faroles. Compré tres. No sé bien por qué tres.'),
+      TH('Abril decía que cada farol lleva un deseo hasta las estrellas.'),
+      NOTE('n7'),
+    ] },
+    { id: 'tomas3', x: 1500, y: 420, label: 'Hablar con Tomás', req: true, script: [
+      TH('Está en el final del muelle, de espaldas, mirando el agua. Los hombros le tiemblan apenas.'),
+      T('Yo tenía que estar esa noche.'),
+      T('Papá estaba dormido. Vos tenías catorce. Me fui con Nacho a la ruta, a tomar cerveza arriba de un auto.'),
+      T('Tres horas, Luna. Tres horas. Y yo creyendo que era un chico libre.'),
+      { t: 'choice', opts: [
+        { label: '«No fue tu culpa».', set: { trust: 1 }, log: 'Le dijiste a Tomás que no fue su culpa.', next: [T('Eso dice todo el mundo. No ayuda.'), TH('Tiene razón. Se dice así cuando no se sabe qué más decir.')] },
+        { label: '«Sí. Tenías que estar».', set: { trust: -2 }, log: 'Le dijiste a Tomás que tenía que haber estado.', big: 'Tomás lo va a recordar.', next: [T('Gracias por la sinceridad.'), TH('Me salió filoso. Como cuando era chica y le gritaba a la pared.')] },
+        { label: '«Yo también la dejé sola. Le dije que se fuera».', set: { trust: 2, confessed: true }, log: 'Le contaste a Tomás lo que le dijiste a Abril.', big: 'Esto cambia todo entre ustedes.', next: [
+          T('…¿Qué?'), L('Se asomó a mi cuarto. Lloraba. Yo estaba enojada con papá y se lo hice pagar a ella. Le dije «andate». Cerré la puerta.'), L('Subí el volumen y no la escuché irse.') ] },
+      ] },
+      { t: 'if', cond: () => !f.confessed, then: [
+        T('¿Vos nunca pensás en qué habrías hecho distinto?'),
+        { t: 'choice', opts: [
+          { label: 'Contarle lo que pasó en su cuarto.', set: { trust: 2, confessed: true }, log: 'Le contaste a Tomás lo que pasó en tu cuarto.', big: 'Esto cambia todo entre ustedes.', next: [
+            L('Sí. Todos los días.'), L('Ella vino a mi cuarto esa noche. Yo le dije que se fuera. Que me dejara en paz.'), T('…') ] },
+          { label: '«Vamos a encender los faroles».', log: 'Cambiaste de tema.', next: [T('Sí. Eso. Hagamos eso.'), TH('Se lo ve aliviado. Yo también. Y me odio un poco por eso.')] },
+          { label: '«No. Nunca».', set: { lie: true, trust: -1 }, log: 'Le mentiste a Tomás sobre lo que sentís.', next: [T('Qué suerte.'), TH('Mentira. Cada palabra.')] },
+        ] },
+      ] },
+      { t: 'if', cond: () => f.confessed, then: [
+        T('Necesito un segundo.'),
+        TH('Se sienta en el borde del muelle. No me mira. Pero tampoco se va.'),
+        { t: 'choice', timed: 8, def: 2, opts: [
+          { label: 'Sentarte a su lado.', set: { stopped: true, trust: 1 }, log: 'Te sentaste al lado de Tomás.', next: [T('Gracias por no decir nada.')] },
+          { label: 'Ponerle la mano en el hombro.', set: { stopped: true, trust: 1 }, log: 'Le pusiste la mano en el hombro a Tomás.', next: [T('Tenés las manos heladas.'), L('Tenés los hombros duros como piedra.')] },
+          { label: 'Quedarte parada, a un paso.', set: { stopped: true }, log: 'Te quedaste a un paso de Tomás.', next: [TH('Hay distancias que protegen y distancias que duelen. No sé cuál es esta.')] },
+        ] },
+      ], else: [
+        T('Necesito aire.'),
+        () => { tomas.mode = 'leaving'; tomas.goal = -400; tomas.gs = 70; },
+        TH('Se da vuelta y empieza a caminar hacia la tierra. Hacia el auto.'),
+        { t: 'choice', timed: 7, def: 2, opts: [
+          { label: '«¡Tomi, esperá!»', set: { stopped: true, trust: 1 }, log: 'Frenaste a Tomás cuando se iba.', big: 'Tomás lo va a recordar.', next: [] },
+          { label: '«Andate. Como siempre».', set: { stopped: false, trust: -2 }, log: 'Le dijiste a Tomás «andate».', big: 'Algo se rompió.', next: [] },
+          { label: 'No decir nada.', set: { stopped: false, trust: -1 }, log: 'Dejaste ir a Tomás sin decir nada.', big: 'El silencio también es una decisión.', next: [] },
+        ] },
+        async () => {
+          if (f.stopped) { tomas.goal = null; tomas.res = null; tomas.walk = 0; tomas.mode = 'follow'; tomas.facing = 1; await say('Tomás', 'Estaba contando los pasos hasta el auto. Cuarenta y dos. Me los sé de memoria.'); }
+          else { tomas.gs = 150; await new Promise(r => { const iv = setInterval(() => { if (tomas.x < sc.minX - 60) { clearInterval(iv); tomas.visible = false; tomas.goal = null; r(); } }, 100); }); sfx.engine(); await say('Luna', 'El motor del auto arrancó detrás de los árboles. No miré. No pude.', 'thought'); }
+        },
+      ] },
+      () => { pendingNext = true; },
+    ] },
+  ],
+  s4: [],
+};
+
+/* ---------- Acto IV: el cierre ---------- */
+function decideStay() { f.tomasStays = f.stopped || f.trust >= 1; tomas.visible = f.tomasStays; }
+async function act4() {
+  decideStay();
+  await sleep(400);
+  if (f.tomasStays && f.stopped) {
+    await run([TH('Los faroles de papel huelen a cera y a verano.'), T('Yo enciendo. Vos sostenés.'), L('Feliz cumpleaños, Abri.'), T('Feliz cumpleaños, enana.')]);
+  } else if (f.tomasStays) {
+    await run([TH('Prendo el primer farol sola. Me tiemblan las manos.'), L('Feliz cumpleaños, Abri.')]);
+    tomas.visible = true; tomas.x = 330; await walkTo(tomas, 900, 120);
+    await run([T('Llegué hasta el auto. Estuve diez minutos con las llaves en la mano.'), T('No pude, Luna. Cada vez que me iba, yo era el que me iba.')]);
+  } else {
+    await run([TH('Prendo el primer farol sola. Me tiemblan las manos.'), L('Feliz cumpleaños, Abri.')]);
+    releaseLanterns(1); await sleep(2400);
+    return finish('humo');
+  }
+  // llegada de papá
+  sfx.engine(); fx.headOn = true;
+  await run([TH('Unas luces barren los pinos. Un motor que reconozco antes de pensar.'), T('Es la camioneta.')]);
+  nestor.x = 420; nestor.facing = 1; nestor.visible = true; await walkTo(nestor, 760, 80); fx.headOn = false;
+  await run([N('No quise asustarlos. Vi las luces del auto en el camino.')]);
+  if (f.read && !f.lie) await run([N('Leyeron la carta.'), T('La leímos.'), N('No espero que digan nada.')]);
+  else if (f.letter === 'alone' && f.lie) {
+    f.exposed = true;
+    await run([N('Tomás, ¿tu hermana te contó lo que dice la carta?'), T('Me dijo que vendías la cabaña. Nada más.'), T('…Luna.')]);
+    await run([{ t: 'choice', opts: [
+      { label: '«Sí. Te mentí. No quería que te lastimara más».', set: { trust: -1 }, log: 'Admitiste que le mentiste a Tomás.', next: [T('No necesito que me cuides de la verdad.')] },
+      { label: '«Perdón».', set: { trust: 1 }, log: 'Le pediste perdón a Tomás por mentirle.', next: [T('Después hablamos de esto. Pero hablamos.')] },
+    ] }]);
+  } else if (f.letter === 'unopened') await run([N('La dejé en la mesa. No hace falta que la lean. Se las digo yo.')]);
+  else await run([L('Quemé tu carta, papá.'), N('Está bien. Eso no se quema: se dice.')]);
+  if (!f.read) await run([
+    N('Esa noche me desperté a las tres. La cama de Abril estaba vacía. Corrí hasta el lago. La saqué yo. Llegué tarde.'),
+    T('…'), N('Hace dos años que no tomo. No pido que me perdonen.'),
+  ]);
+  else await run([N('Hace veintiséis meses que no tomo. Hace veintiséis meses que no me perdono.')]);
+  await run([N('Todos los años le hago un farol. Siempre me sale torcido.'), TH('Tiene uno entre las manos. Es feo. Es enorme. Es de un papel que parece de diario.')]);
+  await run([{ t: 'choice', opts: [
+    { label: '«Papá…» Ir hacia él.', set: { dadMeet: 'embrace' }, log: 'Abrazaste a papá.', big: 'Esto no se puede deshacer.', next: [] },
+    { label: '«Podés quedarte. Pero vamos a ir despacio».', set: { dadMeet: 'boundary' }, log: 'Le pusiste un límite a papá, pero lo dejaste quedarse.', big: 'Esto no se puede deshacer.', next: [] },
+    { label: '«Hoy no. Andate».', set: { dadMeet: 'refuse' }, log: 'Le pediste a papá que se fuera.', big: 'Esto no se puede deshacer.', next: [] },
+  ] }]);
+  await run([f.trust >= 3 ? T('Lo que elijas, estoy con vos.') : T('No sé qué quiero. Pero no me voy a ir.')]);
+  if (f.dadMeet === 'embrace') { await walkTo(luna, 790, 80); await run([N('Gracias. No… gracias.'), TH('Huele a humo de leña y a jabón. A papá antes de todo.')]); }
+  else if (f.dadMeet === 'boundary') await run([N('Despacio. Despacio está bien. Tengo todo el tiempo que me quede.')]);
+  else { await run([N('Entiendo. Voy a estar en la ruta un rato. Por si cambian de idea.')]); nestor.facing = -1; await walkTo(nestor, 380, 70); nestor.visible = false; }
+  releaseLanterns(f.dadMeet === 'refuse' ? 2 : 3); sfx.lantern();
+  await sleep(2600);
+  finish(computeEnding());
+}
+function computeEnding() {
+  if (!f.tomasStays) return 'humo';
+  const dadIn = f.dadMeet === 'embrace' || f.dadMeet === 'boundary';
+  if (f.confessed && f.trust >= 3 && dadIn && !f.exposed) return 'luz';
+  if (f.dadMeet === 'refuse' && f.trust >= 2) return 'orillas';
+  if (f.confessed && dadIn) return 'agua';
+  return 'silencio';
+}
+
+/* ---------- finales ---------- */
+const ENDINGS = {
+  luz: { name: 'Luz en el agua', mood: 'good', lines: ['Los faroles subieron juntos, torcidos y parejos a la vez.', 'Nadie dijo que estaba todo bien. Alguien dijo «Abril», y alcanzó.', 'A la mañana el lago seguía quieto. Pero ya no se sentía como un secreto.', 'Papá cebó mate. Salió amargo. Nadie se quejó.'] },
+  orillas: { name: 'Dos orillas', mood: 'good', lines: ['Desde la ruta, papá miró subir los faroles hasta que dejó de distinguirlos.', 'Luna y Tomás compartieron el último mate sin apuro.', '«No sé si el año que viene voy a querer que vuelva», dijo ella. «Pero hoy no».', 'El lago devuelve algunas cosas y otras no. Ellos eligieron cuáles cargar juntos.'] },
+  agua: { name: 'Lo que el agua devuelve', mood: 'good', lines: ['Dijeron lo que había que decir. Faltó casi todo lo demás.', 'Papá se quedó a un metro de distancia, como quien no quiere espantar a un animal.', 'No hubo un abrazo perfecto. Hubo tres personas mirando para el mismo lado.', 'Es poco. Es más de lo que tenían a la tarde.'] },
+  silencio: { name: 'Lo que no se dijo', mood: 'sad', lines: ['Volvieron al auto sin hablar.', 'El lago guardó lo suyo. Cada uno guardó lo propio.', 'En la ruta, Tomás puso la radio. Luna miró pasar los pinos por la ventanilla.', 'Hay silencios que protegen. Y hay silencios que son una puerta cerrada con llave.'] },
+  humo: { name: 'Humo', mood: 'sad', lines: ['El motor de Tomás se perdió detrás de los pinos.', 'Luna encendió el farol sola. Subió despacio, como si dudara.', 'A la mañana llegó un mensaje: «Perdón. Todavía no puedo».', 'Ella escribió: «Cuando puedas». Y se quedó mirando el lago, que no dijo nada.'] },
+};
+function loadDone() { try { return JSON.parse(localStorage.getItem('lagoQuieto.finales') || '[]'); } catch (e) { return []; } }
+function saveDone(k) { try { const a = loadDone(); if (!a.includes(k)) { a.push(k); localStorage.setItem('lagoQuieto.finales', JSON.stringify(a)); } } catch (e) {} }
+function updateFinales() { $('tFinales').textContent = 'Finales descubiertos: ' + loadDone().length + ' de 5. Mejor con auriculares.'; }
+
+async function finish(key) {
+  const e = ENDINGS[key]; saveDone(key); mode = 'ending'; endTalk(); mode = 'ending';
+  setMood(e.mood); $('topbar').hidden = true;
+  const box = $('ec'); box.innerHTML = '';
+  e.lines.forEach(t => { const d = document.createElement('div'); d.className = 'l'; d.textContent = t; box.appendChild(d); });
+  const k = document.createElement('div'); k.className = 'k';
+  const small = document.createElement('small'); small.textContent = 'Final ' + loadDone().length + ' de 5 descubierto';
+  const h = document.createElement('h2'); h.textContent = e.name;
+  const ul = document.createElement('ul'); decisions.slice(0, 6).forEach(t => { const li = document.createElement('li'); li.textContent = '· ' + t; ul.appendChild(li); });
+  const row = document.createElement('div'); row.className = 'row';
+  const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'go'; b1.textContent = 'Jugar de nuevo'; b1.addEventListener('click', () => restart());
+  row.appendChild(b1);
+  k.appendChild(small); k.appendChild(h); k.appendChild(ul); k.appendChild(row); box.appendChild(k);
+  const end = $('end'); end.hidden = false; await sleep(50); end.classList.add('show');
+  const ls = box.querySelectorAll('.l');
+  for (let i = 0; i < ls.length; i++) { await sleep(2600); ls[i].classList.add('on'); }
+  await sleep(2400); k.classList.add('on');
+}
+function restart() {
+  const end = $('end'); end.classList.remove('show'); end.hidden = true;
+  fadeTo(true).then(() => { resetState(); fx.keepLanterns = false; loadScene('s1'); updateFinales(); mode = 'title'; $('title').hidden = false; $('topbar').hidden = true; $('hint').hidden = true; setMood('s1'); fadeTo(false); });
+}
+
+/* ================================================================== */
+/*  Linternas                                                          */
+/* ================================================================== */
+function releaseLanterns(n) {
+  const base = luna.x;
+  for (let i = 0; i < n; i++) lanterns.push({ x: base - 60 + i * 70 + (Math.random() * 20 - 10), y: sc.gy - 130, vy: -(14 + Math.random() * 10), ph: Math.random() * 6, a: 0, size: 1 - i * 0.05 });
+  sfx.lantern();
+}
+
+/* ================================================================== */
+/*  Movimiento y entrada                                               */
+/* ================================================================== */
+function walkTo(a, x, sp) { return new Promise(r => { a.goal = x; a.gs = sp || 140; a.res = r; }); }
+function stepActor(a, dt) {
+  if (a.goal == null) return;
+  const d = a.goal - a.x;
+  if (Math.abs(d) < 4) { a.goal = null; a.walk = 0; if (a.res) { const r = a.res; a.res = null; r(); } }
+  else { a.facing = d > 0 ? 1 : -1; a.x += Math.sign(d) * Math.min(Math.abs(d), a.gs * dt); a.walk = 1; }
+}
+const keys = {};
+function hotX(h) { return h.dyn === 'tomas' ? tomas.x : h.x; }
+function nearHot(maxd) {
+  let best = null, bd = maxd;
+  for (const h of hot) { if (h.done && !h.repeat) continue; const d = Math.abs(hotX(h) - luna.x); if (d < bd) { bd = d; best = h; } }
+  return best;
+}
+async function interact(h) {
+  if (busy || mode !== 'explore') return;
+  busy = true; mode = 'talk'; luna.walk = 0; luna.goal = null; lunaTarget = null; pending = null;
+  const dx = hotX(h) - luna.x; if (Math.abs(dx) > 6) luna.facing = dx > 0 ? 1 : -1;
+  await run(h.script); if (!h.exit) h.done = true; endTalk(); busy = false;
+  if (pendingNext) { pendingNext = false; await goNext(); }
+}
+async function goNext() {
+  const nxt = sc.next; busy = true; mode = 'trans';
+  await fadeTo(true); loadScene(nxt); await sleep(250); await fadeTo(false); showAct();
+  await sleep(3200); busy = false; mode = 'explore';
+  if (nxt === 's1') return;
+  if (nxt === 's2') { mode = 'talk'; busy = true; await run([T('Huele igual.'), L('A humo y a madera mojada.', 'thought')]); endTalk(); busy = false; }
+  if (nxt === 's3') { mode = 'talk'; busy = true; await run([TH('El lago está como siempre. Quieto. Demasiado quieto para ser un lugar donde pasó algo.')]); endTalk(); busy = false; }
+  if (nxt === 's4') { mode = 'talk'; busy = true; $('hint').hidden = true; await act4(); }
+}
+function showAct() { const a = $('act'); $('actA').textContent = sc.act; $('actN').textContent = sc.name; a.classList.remove('run'); void a.offsetWidth; a.classList.add('run'); }
+function fadeTo(black) { const fd = $('fade'); fd.classList.toggle('out', !black); return sleep(950); }
+
+function worldPoint(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W + cam, y: (e.clientY - r.top) / r.height * H }; }
+cv.addEventListener('pointerdown', e => {
+  initAudioOnce();
+  if (mode === 'talk') { advance(); return; }
+  if (mode !== 'explore') return;
+  const p = worldPoint(e);
+  let best = null, bd = 80;
+  for (const h of hot) { if (h.done && !h.repeat) continue; const d = Math.hypot(hotX(h) - p.x, h.y - p.y); if (d < bd) { bd = d; best = h; } }
+  if (best) { pending = best; lunaTarget = clamp(hotX(best), sc.minX, sc.maxX); } else { pending = null; lunaTarget = clamp(p.x, sc.minX, sc.maxX); }
+  $('hint').classList.add('off');
+});
+dlg.addEventListener('click', () => advance());
+window.addEventListener('keydown', e => {
+  if (e.repeat && ['KeyE', 'Space', 'Enter', 'KeyJ'].includes(e.code)) return;
+  keys[e.code] = true;
+  if (['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && mode !== 'title') e.preventDefault();
+  if (mode === 'talk' && ['Space', 'Enter', 'KeyE'].includes(e.code)) { advance(); return; }
+  if (mode === 'choice') { const i = parseInt(e.key, 10); if (i >= 1 && i <= choiceRes.n.opts.length) pick(i - 1); return; }
+  if (mode === 'explore') {
+    if (e.code === 'KeyE' || e.code === 'Enter') { const h = nearHot(110); if (h) interact(h); }
+    if (e.code === 'KeyJ') openJournal();
+    $('hint').classList.add('off');
+  } else if (mode === 'journal' && (e.code === 'KeyJ' || e.code === 'Escape')) closeJournal();
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+$('btnJournal').addEventListener('click', e => { e.stopPropagation(); if (mode === 'journal') closeJournal(); else openJournal(); });
+$('jClose').addEventListener('click', closeJournal);
+$('btnSound').addEventListener('click', e => {
+  e.stopPropagation(); musicOn = !musicOn; $('btnSound').textContent = 'Sonido: ' + (musicOn ? 'sí' : 'no');
+  if (master) master.gain.setTargetAtTime(musicOn ? 0.8 : 0, AC.currentTime, 0.1);
+});
+let audioStarted = false;
+function initAudioOnce() { if (!audioStarted) { audioStarted = true; initAudio(); } else if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} } }
+
+$('btnStart').addEventListener('click', async () => {
+  initAudioOnce(); $('title').hidden = true; mode = 'trans'; await fadeTo(true);
+  resetState(); loadScene('s1'); $('topbar').hidden = false; $('hint').hidden = false; $('hint').classList.remove('off');
+  await sleep(300); await fadeTo(false); showAct(); await sleep(3400);
+  mode = 'talk'; busy = true;
+  await run([
+    TH('Tres años. El camino se hizo más corto, o yo me hice más grande.'),
+    T('Todavía estamos a tiempo de volver al auto.'),
+    { t: 'choice', opts: [
+      { label: '«Si querés, volvemos. No te voy a obligar».', set: { trust: 1 }, log: 'Le ofreciste a Tomás volver al auto.', big: 'Tomás lo va a recordar.', next: [T('No. Vamos. Sólo… caminá más despacio.')] },
+      { label: '«Ya llegamos hasta acá. No te vas a ir ahora».', set: { trust: -1, pushed: true }, log: 'Presionaste a Tomás para seguir.', big: 'Tomás lo va a recordar.', next: [T('Siempre decidís vos.'), TH('Y siempre tiene razón en eso.')] },
+      { label: 'Seguir caminando sin decir nada.', log: 'No dijiste nada.', next: [T('…Dale.')] },
+    ] },
+    TH('Hoy Abril cumpliría doce.'),
+  ]);
+  endTalk(); busy = false;
+});
+
+/* ================================================================== */
+/*  Bucle principal                                                    */
+/* ================================================================== */
+let last = performance.now();
+function update(dt) {
+  clock += dt;
+  if (typing) {
+    shown += dt * 42; const n = Math.floor(shown);
+    if (n >= full.length) { typing = false; txtEl.textContent = full; moreEl.style.visibility = 'visible'; } else txtEl.textContent = full.slice(0, n);
+  }
+  if (mode === 'choice' && choiceRes && choiceRes.n.timed) {
+    timerLeft -= dt; timerBar.style.transform = 'scaleX(' + clamp(timerLeft / timerMax, 0, 1).toFixed(3) + ')';
+    if (timerLeft <= 0) pick(timerDef);
+  }
+  let spd = 0;
+  if (mode === 'explore') {
+    let dir = 0;
+    if (keys.KeyA || keys.ArrowLeft) dir -= 1; if (keys.KeyD || keys.ArrowRight) dir += 1;
+    if (dir) { lunaTarget = null; pending = null; }
+    if (dir === 0 && lunaTarget != null) {
+      const d = lunaTarget - luna.x;
+      if (Math.abs(d) < 8) { lunaTarget = null; if (pending) { const h = pending; pending = null; interact(h); } } else dir = Math.sign(d);
+    }
+    if (dir) { luna.facing = dir; luna.x = clamp(luna.x + dir * 230 * dt, sc.minX, sc.maxX); spd = 1; }
+    luna.walk = spd;
+  } else if (luna.goal == null) luna.walk = 0;
+  stepActor(luna, dt); stepActor(nestor, dt); stepActor(tomas, dt);
+  // Tomás
+  if (tomas.mode === 'follow' && tomas.goal == null && sc) {
+    const want = clamp(luna.x - luna.facing * 95, sc.minX - 40, sc.maxX + 40), d = want - tomas.x;
+    if (Math.abs(d) > 14) { tomas.facing = d > 0 ? 1 : -1; tomas.x += Math.sign(d) * Math.min(Math.abs(d), Math.max(60, Math.abs(d) * 3.2, 0) * dt * (Math.abs(d) > 120 ? 1.5 : 1), 230 * dt); tomas.walk = 1; }
+    else { tomas.walk = 0; tomas.facing = luna.x >= tomas.x ? 1 : -1; }
+  }
+  if (tomas.mode === 'leaving' && tomas.goal == null) tomas.walk = 0;
+  // pasos
+  if ((luna.walk > 0) && AC) { stepT -= dt; if (stepT <= 0) { stepT = 0.36; stepSfx(); } } else stepT = 0.05;
+  // cámara
+  if (mode === 'title') { camT = (Math.sin(clock * 0.05) * 0.5 + 0.5) * (sc.w - W); luna.x = clamp(camT + 700, sc.minX, sc.maxX); luna.walk = 0; tomas.mode = 'stay'; tomas.x = luna.x - 90; }
+  else camT = clamp(luna.x - W * (sc.id === 's4' ? 0.5 : 0.42), 0, sc.w - W);
+  cam += (camT - cam) * Math.min(1, dt * (mode === 'title' ? 1 : 4));
+  // partículas
+  for (const p of particles) {
+    p.x += (p.vx + Math.sin(clock * 0.6 + p.ph) * 6) * dt * p.z; p.y += p.vy * dt * (sc.pollen === 'fire' ? 0.6 : 1);
+    if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; } if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10;
+  }
+  for (const l of lanterns) { l.y += l.vy * dt; l.x += Math.sin(clock * 0.7 + l.ph) * 8 * dt; l.vy -= 1.5 * dt; l.a = Math.min(1, l.a + dt * 0.8); }
+  if (fx.headOn) fx.head = Math.min(1, fx.head + dt * 0.5); else fx.head = Math.max(0, fx.head - dt * 0.6);
+}
+
+function drawWater() {
+  const hy = layers.hy, night = sc.night;
+  g.fillStyle = grad(g, 0, hy, 0, H, night ? [[0, '#1a2650'], [1, '#050a16']] : [[0, '#8c7596'], [0.5, '#3a3a66'], [1, '#101a34']]); g.fillRect(0, hy, W, H - hy);
+  for (const L of [layers.far, layers.mid]) {
+    const sx = Math.round(cam * L.p);
+    for (let yy = hy; yy < hy + 230; yy += 5) {
+      const a = 0.55 * (1 - (yy - hy) / 230), dxs = Math.sin(clock * 1.3 + yy * 0.11) * (1.5 + (yy - hy) * 0.03), srcY = hy - (yy - hy) - 5;
+      if (srcY < 0) break; g.globalAlpha = a; g.drawImage(L.c, sx, srcY, W, 5, dxs, yy, W, 5);
+    }
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 28; i++) { const wd = (14 + i * 4) * (0.7 + 0.3 * Math.sin(clock * 2 + i)); g.fillStyle = 'rgba(' + (night ? '200,215,255' : '255,200,170') + ',' + (0.2 * (1 - i / 30)).toFixed(3) + ')'; g.fillRect(sc.sun.x - wd / 2, hy + 6 + i * 9, wd, 2.5); }
+  g.fillStyle = 'rgba(180,200,255,.5)';
+  for (const r of layers.ripples) { g.globalAlpha = 0.05 + 0.1 * Math.max(0, Math.sin(clock * 1.2 + r.ph)); g.fillRect(r.x + Math.sin(clock * 0.4 + r.ph) * 8, r.y, r.w, 1.5); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  for (const l of lanterns) { g.globalAlpha = 0.35 * l.a; glow(g, l.x - cam, hy + (sc.gy - hy) + 60 + (sc.gy - 130 - l.y) * 0.1, 140, '255,170,80', 0.55); g.globalAlpha = 1; }
+}
+
+function drawHot() {
+  for (const h of hot) {
+    if (h.done && !h.repeat) continue;
+    const dim = h.exit && reqLeft() > 0;
+    const x = hotX(h) - cam, y = h.y, near = Math.abs(hotX(h) - luna.x) < 150 && mode === 'explore';
+    const pr = 11 + Math.sin(clock * 3 + hotX(h)) * 2;
+    g.globalAlpha = dim ? 0.5 : 0.9; g.strokeStyle = 'rgba(255,238,200,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, pr, 0, 6.283); g.stroke();
+    g.fillStyle = 'rgba(255,238,200,.55)'; g.beginPath(); g.arc(x, y, 4, 0, 6.283); g.fill();
+    g.globalAlpha = 0.25; g.beginPath(); g.arc(x, y, pr + 7 + Math.sin(clock * 3) * 2, 0, 6.283); g.stroke(); g.globalAlpha = 1;
+    if (near) {
+      g.font = '34px "Reenie Beanie","Segoe Print",cursive'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.7)'; g.fillText(h.label, x + 1.5, y - 25 + 1.5);
+      g.fillStyle = '#fff2d8'; g.fillText(h.label, x, y - 25);
+      g.font = '15px sans-serif'; g.fillStyle = '#f2a65a'; g.fillText('[E]', x, y - 6); g.textAlign = 'left';
+    }
+  }
+}
+
+function drawLantern(l) {
+  const x = l.x - cam, y = l.y, s = l.size;
+  g.save(); g.globalAlpha = l.a; g.translate(x, y); g.scale(s, s);
+  glow(g, 0, 0, 120, '255,170,80', 0.7);
+  g.fillStyle = grad(g, 0, -34, 0, 34, [[0, '#ffe3a1'], [1, '#ff9f4a']]);
+  g.beginPath(); g.moveTo(-18, -32); g.lineTo(18, -32); g.lineTo(26, 30); g.lineTo(-26, 30); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(120,50,10,.35)'; g.lineWidth = 1.5; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(i * 10, -32); g.lineTo(i * 15, 30); g.stroke(); }
+  g.restore();
+}
+
+function render() {
+  if (!sc) return;
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (!sc.interior) g.drawImage(layers.sky, 0, 0);
+  else { g.fillStyle = '#1a100b'; g.fillRect(0, 0, W, H); }
+  if (!sc.interior) {
+    g.drawImage(layers.far.c, -Math.round(cam * layers.far.p), 0);
+    g.drawImage(layers.mid.c, -Math.round(cam * layers.mid.p), 0);
+  }
+  if (sc.lake) drawWater();
+  if (sc.rays) { // rayos de luz
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) { const a = 0.2 + i * 0.16 + Math.sin(clock * 0.3 + i) * 0.03, w = 90; g.fillStyle = 'rgba(255,205,130,' + (0.045 + 0.02 * Math.sin(clock * 0.7 + i * 2)).toFixed(3) + ')'; g.beginPath(); g.moveTo(sc.sun.x - 10, sc.sun.y); g.lineTo(sc.sun.x + Math.cos(a) * 1500 - w, sc.sun.y + Math.sin(a) * 1500); g.lineTo(sc.sun.x + Math.cos(a) * 1500 + w, sc.sun.y + Math.sin(a) * 1500); g.closePath(); g.fill(); }
+    g.restore();
+  }
+  g.drawImage(layers.main.c, -Math.round(cam), 0);
+  if (sc.interior) { // luz parpadeante de lámpara y estufa
+    g.save(); g.globalCompositeOperation = 'lighter'; const fl = 0.85 + Math.sin(clock * 7) * 0.05 + Math.sin(clock * 11.3) * 0.04;
+    glow(g, 1401 - cam, 470, 260 * fl, '255,170,90', 0.2); glow(g, 1705 - cam, 545, 210 * fl, '255,120,40', 0.22); g.restore();
+  }
+  // faros de la camioneta
+  if (fx.head > 0.01) {
+    g.save(); g.globalCompositeOperation = 'lighter'; const hx = 160 + fx.head * 460;
+    for (const dy of [-14, 14]) { g.fillStyle = grad(g, hx, 0, hx + 520, 0, [[0, 'rgba(255,240,200,' + (0.35 * fx.head) + ')'], [1, 'rgba(255,240,200,0)']]); g.beginPath(); g.moveTo(hx, 470 + dy); g.lineTo(hx + 520, 390 + dy * 5); g.lineTo(hx + 520, 640 + dy * 5); g.closePath(); g.fill(); }
+    g.restore();
+  }
+  // personajes (de atrás hacia adelante)
+  const actors = [luna, tomas, nestor].filter(a => a.visible).sort((a, b) => a.x - b.x);
+  for (const a of actors) { if (a.x - cam > -200 && a.x - cam < W + 200) drawPerson(a, clock); }
+  for (const l of lanterns) drawLantern(l);
+  drawHot();
+  // primer plano desenfocado
+  g.drawImage(layers.fg.c, -Math.round(cam * layers.fg.p), 0);
+  // partículas
+  g.globalCompositeOperation = 'lighter';
+  for (const p of particles) {
+    const fire = sc.pollen === 'fire', tw = fire ? 0.5 + 0.5 * Math.sin(clock * 3 + p.ph) : 1;
+    g.fillStyle = fire ? 'rgba(190,255,150,' + (p.a * tw * 0.7).toFixed(2) + ')' : 'rgba(255,225,170,' + (p.a * 0.55).toFixed(2) + ')';
+    g.beginPath(); g.arc(p.x, p.y, p.r * (fire ? 1.3 : 1), 0, 6.283); g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+  // niebla baja
+  for (let i = 0; i < 4; i++) { const fxp = ((clock * (6 + i * 3) + i * 400) % (W + 600)) - 300; g.globalAlpha = sc.interior ? 0.03 : 0.07; glow(g, fxp, sc.gy + 20 + i * 18, 320, sc.night ? '120,140,200' : '255,220,190', 0.5, 'screen'); }
+  g.globalAlpha = 1;
+  // gradación de color y grano
+  g.globalCompositeOperation = 'soft-light'; g.fillStyle = sc.tint; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.09; g.save(); g.translate((Math.random() * 256) | 0, (Math.random() * 256) | 0); g.fillStyle = grainPat; g.fillRect(-256, -256, W + 256, H + 256); g.restore();
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); render(); requestAnimationFrame(frame);
+}
+
+/* ================================================================== */
+/*  Inicio                                                             */
+/* ================================================================== */
+updateFinales();
+loadScene('s1'); mode = 'title'; tomas.mode = 'stay';
+requestAnimationFrame(frame);
+setTimeout(() => $('fade').classList.add('out'), 200);
+window.addEventListener('blur', () => { keys.KeyA = keys.KeyD = keys.ArrowLeft = keys.ArrowRight = false; });
+})();
+</script>

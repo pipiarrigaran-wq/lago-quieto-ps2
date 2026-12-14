@@ -1,0 +1,343 @@
+# Guion de "Lago Quieto". Lo compila tools/gen_script.py a src/script_data.c
+# Comandos:  say <luna|tomas|nestor> "t" | th "t" | mem "t" | letter "t" | note nX
+#            set var=valor | call NOMBRE [a b c] | walk <actor> x vel | wait ms
+#            if COND / else / endif | choice [timed=N def=I] / opt "t" trust=N log="t" big="t" / endchoice
+# Variables: trust pushed lie read confessed stopped letter dadview dadmeet exposed
+
+intro s1
+  th "Tres años. El camino se hizo más corto, o yo me hice más grande."
+  say tomas "Todavía estamos a tiempo de volver al auto."
+  choice
+    opt "«Si querés, volvemos. No te voy a obligar»." trust=1 log="Le ofreciste a Tomás volver al auto." big="Tomás lo va a recordar."
+      say tomas "No. Vamos. Sólo... caminá más despacio."
+    opt "«Ya llegamos hasta acá. No te vas a ir ahora»." trust=-1 log="Presionaste a Tomás para seguir." big="Tomás lo va a recordar."
+      set pushed=1
+      say tomas "Siempre decidís vos."
+      th "Y siempre tiene razón en eso."
+    opt "Seguir caminando sin decir nada." log="No dijiste nada."
+      say tomas "...Dale."
+  endchoice
+  th "Hoy Abril cumpliría doce."
+end
+
+hot s1 stone x=560 y=520 label="Piedra pintada" req
+  th "El sol de Abril. Lo pintó con las témperas de la escuela y se le corrió el amarillo."
+  mem "«¡Luna, mirá! ¡Le puse cara!», me gritó, con las manos llenas de sol, y se rió tan fuerte que espantó a los pájaros."
+  note n1
+  say tomas "La dejó para que los duendes supieran cuál era nuestra casa."
+  th "No sabía que él también se acordaba."
+end
+
+hot s1 sign x=1280 y=450 label="Cartel" req
+  th "«SE VENDE. Cabaña y terreno. Consultas: N. Ferreyra»."
+  th "Papá vende la cabaña. Me enteré por una vecina, como casi todo lo que sé de él."
+  say tomas "¿Vos sabías?"
+  choice
+    opt "«No. Me enteré hace una semana»." trust=1 log="Le dijiste la verdad sobre el cartel."
+      say tomas "Entonces somos dos los que no sabíamos nada."
+    opt "«No quiero hablar de él»." log="Evitaste hablar de papá."
+      say tomas "Bueno. Pero en algún momento vamos a tener que hacerlo."
+  endchoice
+  note n2
+end
+
+hot s1 tomas1 x=0 y=420 label="Hablar con Tomás" dyn
+  say tomas "No dormí. Manejé toda la noche pensando que iba a dar la vuelta en cada cruce."
+  th "Se le notan las ojeras. Tiene la misma cara que papá cuando fingía que todo estaba bien."
+  choice
+    opt "Ofrecerle un mate." trust=1 log="Le diste un mate a Tomás." big="Tomás lo va a recordar."
+      say tomas "Lo cebás igual de amargo que antes."
+      say luna "Es lo único que me sale."
+      th "Casi se ríe. Casi."
+    opt "Dejarlo tranquilo." log="Dejaste a Tomás tranquilo."
+      th "A veces el silencio también es una forma de cuidar. O de esconderse."
+  endchoice
+end
+
+hot s1 exit1 x=2085 y=470 label="Seguir hacia la cabaña" exit
+  if REQLEFT
+    th "Todavía no. Antes quiero mirar: @REQ."
+  else
+    call NEXT_SCENE
+  endif
+end
+
+intro s2
+  say tomas "Huele igual."
+  th "A humo y a madera mojada."
+end
+
+hot s2 coat x=300 y=330 label="Piloto amarillo" req
+  th "Papá lo colgó ahí cuando lo trajeron de la orilla. Nadie se animó a moverlo en tres años."
+  mem "Esa noche me puse los auriculares para no escucharlo gritar. Para no escucharla llorar a ella."
+  mem "«¡Andate! ¡Dejame en paz!», le dije a Abril. Y cerré la puerta. Y subí el volumen."
+  th "No se lo conté a nadie. Ni a Tomás. Ni a la psicóloga de la tía."
+  note n3
+end
+
+hot s2 hole x=580 y=380 label="Agujero en la pared"
+  say tomas "Eso fue papá. Dos semanas antes. Con la mano abierta contra la pared, a veinte centímetros de mi cara."
+  note n5
+  choice
+    opt "«No lo justifica. Pero tampoco lo explica todo»." trust=1 log="Dijiste que papá no era sólo lo que hizo."
+      set dadview=1
+      say tomas "Me gustaría que fuera tan simple como odiarlo."
+    opt "«Merecía quedarse solo»." log="Dijiste que papá merecía quedarse solo."
+      set dadview=2
+      say tomas "Yo quería decir eso hace años. Ahora no sé."
+    opt "Tocar el borde del agujero sin decir nada." log="Te quedaste callada frente al agujero."
+      th "Todavía tiene astillas. Las yemas de los dedos me duelen un poco."
+  endchoice
+end
+
+hot s2 radio x=1090 y=330 label="Radiograbador"
+  th "Hay un casete adentro. Con letra de nena: «ABRI»."
+  choice
+    opt "Apretar play." trust=1 log="Escucharon juntos el casete de Abril." big="Tomás lo va a recordar."
+      mem "Abril cantando una canción de la tele, mal, con la letra inventada. Y la voz de Tomás de fondo: «¡Abri, apagá eso!»."
+      say tomas "Le dije que cantaba horrible."
+      say luna "Cantaba horrible."
+      say tomas "Daría lo que fuera por escucharla de nuevo cantar horrible."
+      note n8
+    opt "No. Todavía no." log="No pudiste escuchar el casete."
+      th "Hay cosas que no puedo escuchar todavía."
+  endchoice
+end
+
+hot s2 letter x=1330 y=440 label="Sobre en la mesa" req
+  th "Un sobre blanco. «Para Luna y Tomás», con la letra torcida de papá."
+  say tomas "Estaba antes de que llegáramos. Lo dejaron hace poco."
+  choice
+    opt "Leerla juntos, en voz alta." trust=2 log="Leyeron juntos la carta de papá." big="Tomás lo va a recordar."
+      set letter=1 read=1
+      letter "Luna, Tomás:"
+      letter "Sé que no tienen por qué leer esto."
+      letter "Hace veintiséis meses que no tomo. No se los digo para que me perdonen, se los digo porque es verdad."
+      letter "Esa noche me desperté a las tres. La cama de Abril estaba vacía. Corrí al lago. La saqué yo. Llegué tarde."
+      letter "Nunca se los conté porque pensé que me iban a odiar más. Después entendí que el que los dejó solos con eso fui yo."
+      letter "Vendo la cabaña. No puedo volver. El sábado a la tarde voy a estar en el muelle. Si no quieren verme, lo entiendo."
+      letter "Papá."
+      note n4
+      say tomas "..."
+      say tomas "Veintiséis meses."
+    opt "Leerla yo primero." trust=-1 log="Leíste la carta de papá a solas."
+      set letter=2 read=1
+      th "Leo. Se me traba el aire en la tercera línea. Y más abajo, otra vez."
+      note n4
+      say tomas "¿Qué dice?"
+      choice
+        opt "Contarle todo." trust=1 log="Le contaste a Tomás lo que decía la carta."
+          say luna "Dice que la sacó él. Que llegó tarde. Y que no toma hace dos años."
+          say tomas "Dos años."
+        opt "«Nada importante. Que vende la cabaña»." trust=-1 log="Le mentiste a Tomás sobre la carta."
+          set lie=1
+          say tomas "Ah. Claro."
+          th "Mentí. Y la carta me pesa más ahora."
+      endchoice
+    opt "Dejarla sin abrir." log="Dejaste la carta sin abrir."
+      set letter=3
+      th "Hay cosas que no se abren un día cualquiera. Quizás nunca."
+      say tomas "Como quieras."
+    opt "Meterla en la estufa." trust=-1 log="Quemaste la carta de papá sin leerla." big="Algo se quemó con ella."
+      set letter=4
+      say tomas "¡Ni siquiera sabés qué decía!"
+      th "Tampoco sé si hice bien. El papel se enrosca y el fuego se lo come."
+  endchoice
+end
+
+hot s2 photo x=1566 y=320 label="Foto familiar"
+  th "Los cinco en el muelle. Mamá todavía estaba. Abril con el diente de adelante torcido."
+  th "Papá, con el brazo sobre todos, como si pudiera cubrirnos."
+  say tomas "Él también se veía contento. Eso es lo que no me deja odiarlo del todo."
+end
+
+hot s2 exit2 x=1760 y=470 label="Salir hacia el muelle" exit
+  if REQLEFT
+    th "Todavía no. Antes quiero mirar: @REQ."
+  else
+    call NEXT_SCENE
+  endif
+end
+
+intro s3
+  th "El lago está como siempre. Quieto. Demasiado quieto para ser un lugar donde pasó algo."
+end
+
+hot s3 edge x=1180 y=520 label="Último tablón"
+  mem "Al otro día lo encontraron acá. El piloto amarillo estaba doblado sobre el último tablón, con cuidado, como si alguien lo hubiera puesto."
+  th "Alguien estuvo acá antes que la policía. Alguien que se tomó el trabajo de doblarlo."
+  note n6
+end
+
+hot s3 boat x=520 y=500 label="Bote volcado"
+  say tomas "Papá nos enseñó a remar en ese bote. Era bueno. Paciente. Eso es lo peor."
+  th "Me pregunto si uno puede ser las dos cosas a la vez. Parece que sí."
+end
+
+hot s3 bag x=757 y=520 label="Faroles de papel" req
+  th "Tres faroles. Compré tres. No sé bien por qué tres."
+  th "Abril decía que cada farol lleva un deseo hasta las estrellas."
+  note n7
+end
+
+hot s3 tomas3 x=1500 y=420 label="Hablar con Tomás" req
+  th "Está en el final del muelle, de espaldas, mirando el agua. Los hombros le tiemblan apenas."
+  say tomas "Yo tenía que estar esa noche."
+  say tomas "Papá estaba dormido. Vos tenías catorce. Me fui con Nacho a la ruta, a tomar cerveza arriba de un auto."
+  say tomas "Tres horas, Luna. Tres horas. Y yo creyendo que era un chico libre."
+  choice
+    opt "«No fue tu culpa»." trust=1 log="Le dijiste a Tomás que no fue su culpa."
+      say tomas "Eso dice todo el mundo. No ayuda."
+      th "Tiene razón. Se dice así cuando no se sabe qué más decir."
+    opt "«Sí. Tenías que estar»." trust=-2 log="Le dijiste a Tomás que tenía que haber estado." big="Tomás lo va a recordar."
+      say tomas "Gracias por la sinceridad."
+      th "Me salió filoso. Como cuando era chica y le gritaba a la pared."
+    opt "«Yo también la dejé sola. Le dije que se fuera»." trust=2 log="Le contaste a Tomás lo que le dijiste a Abril." big="Esto cambia todo entre ustedes."
+      set confessed=1
+      say tomas "...¿Qué?"
+      say luna "Se asomó a mi cuarto. Lloraba. Yo estaba enojada con papá y se lo hice pagar a ella. Le dije «andate». Cerré la puerta."
+      say luna "Subí el volumen y no la escuché irse."
+  endchoice
+  if NOTCONFESSED
+    say tomas "¿Vos nunca pensás en qué habrías hecho distinto?"
+    choice
+      opt "Contarle lo que pasó en su cuarto." trust=2 log="Le contaste a Tomás lo que pasó en tu cuarto." big="Esto cambia todo entre ustedes."
+        set confessed=1
+        say luna "Sí. Todos los días."
+        say luna "Ella vino a mi cuarto esa noche. Yo le dije que se fuera. Que me dejara en paz."
+        say tomas "..."
+      opt "«Vamos a encender los faroles»." log="Cambiaste de tema."
+        say tomas "Sí. Eso. Hagamos eso."
+        th "Se lo ve aliviado. Yo también. Y me odio un poco por eso."
+      opt "«No. Nunca»." trust=-1 log="Le mentiste a Tomás sobre lo que sentís."
+        set lie=1
+        say tomas "Qué suerte."
+        th "Mentira. Cada palabra."
+    endchoice
+  endif
+  if CONFESSED
+    say tomas "Necesito un segundo."
+    th "Se sienta en el borde del muelle. No me mira. Pero tampoco se va."
+    choice timed=8 def=2
+      opt "Sentarte a su lado." trust=1 log="Te sentaste al lado de Tomás."
+        set stopped=1
+        say tomas "Gracias por no decir nada."
+      opt "Ponerle la mano en el hombro." trust=1 log="Le pusiste la mano en el hombro a Tomás."
+        set stopped=1
+        say tomas "Tenés las manos heladas."
+        say luna "Tenés los hombros duros como piedra."
+      opt "Quedarte parada, a un paso." log="Te quedaste a un paso de Tomás."
+        set stopped=1
+        th "Hay distancias que protegen y distancias que duelen. No sé cuál es esta."
+    endchoice
+  else
+    say tomas "Necesito aire."
+    call TOMAS_LEAVE
+    th "Se da vuelta y empieza a caminar hacia la tierra. Hacia el auto."
+    choice timed=7 def=2
+      opt "«¡Tomi, esperá!»" trust=1 log="Frenaste a Tomás cuando se iba." big="Tomás lo va a recordar."
+        set stopped=1
+      opt "«Andate. Como siempre»." trust=-2 log="Le dijiste a Tomás «andate»." big="Algo se rompió."
+        set stopped=0
+      opt "No decir nada." trust=-1 log="Dejaste ir a Tomás sin decir nada." big="El silencio también es una decisión."
+        set stopped=0
+    endchoice
+    if STOPPED
+      call TOMAS_RETURN
+      say tomas "Estaba contando los pasos hasta el auto. Cuarenta y dos. Me los sé de memoria."
+    else
+      call TOMAS_VANISH
+      call SFX_ENGINE
+      th "El motor del auto arrancó detrás de los árboles. No miré. No pude."
+    endif
+  endif
+  call NEXT_SCENE
+end
+
+intro s4
+  call DECIDE_STAY
+  wait 400
+  if STAYSSTOPPED
+    th "Los faroles de papel huelen a cera y a verano."
+    say tomas "Yo enciendo. Vos sostenés."
+    say luna "Feliz cumpleaños, Abri."
+    say tomas "Feliz cumpleaños, enana."
+  else
+    th "Prendo el primer farol sola. Me tiemblan las manos."
+    say luna "Feliz cumpleaños, Abri."
+    if TOMASSTAYS
+      call TOMAS_ARRIVE
+      walk tomas 900 120
+      say tomas "Llegué hasta el auto. Estuve diez minutos con las llaves en la mano."
+      say tomas "No pude, Luna. Cada vez que me iba, yo era el que me iba."
+    else
+      call LANTERNS 1
+      wait 2400
+      call FINISH_ENDING 4
+    endif
+  endif
+  call SFX_ENGINE
+  call HEAD_ON
+  th "Unas luces barren los pinos. Un motor que reconozco antes de pensar."
+  say tomas "Es la camioneta."
+  call NESTOR_ENTER
+  walk nestor 760 80
+  call HEAD_OFF
+  say nestor "No quise asustarlos. Vi las luces del auto en el camino."
+  if READNOLIE
+    say nestor "Leyeron la carta."
+    say tomas "La leímos."
+    say nestor "No espero que digan nada."
+  elif LETTERALONELIE
+    set exposed=1
+    say nestor "Tomás, ¿tu hermana te contó lo que dice la carta?"
+    say tomas "Me dijo que vendías la cabaña. Nada más."
+    say tomas "...Luna."
+    choice
+      opt "«Sí. Te mentí. No quería que te lastimara más»." trust=-1 log="Admitiste que le mentiste a Tomás."
+        say tomas "No necesito que me cuides de la verdad."
+      opt "«Perdón»." trust=1 log="Le pediste perdón a Tomás por mentirle."
+        say tomas "Después hablamos de esto. Pero hablamos."
+    endchoice
+  elif LETTERUNOPENED
+    say nestor "La dejé en la mesa. No hace falta que la lean. Se las digo yo."
+  else
+    say luna "Quemé tu carta, papá."
+    say nestor "Está bien. Eso no se quema: se dice."
+  endif
+  if NOTREAD
+    say nestor "Esa noche me desperté a las tres. La cama de Abril estaba vacía. Corrí hasta el lago. La saqué yo. Llegué tarde."
+    say tomas "..."
+    say nestor "Hace dos años que no tomo. No pido que me perdonen."
+  else
+    say nestor "Hace veintiséis meses que no tomo. Hace veintiséis meses que no me perdono."
+  endif
+  say nestor "Todos los años le hago un farol. Siempre me sale torcido."
+  th "Tiene uno entre las manos. Es feo. Es enorme. Es de un papel que parece de diario."
+  choice
+    opt "«Papá...» Ir hacia él." log="Abrazaste a papá." big="Esto no se puede deshacer."
+      set dadmeet=1
+    opt "«Podés quedarte. Pero vamos a ir despacio»." log="Le pusiste un límite a papá, pero lo dejaste quedarse." big="Esto no se puede deshacer."
+      set dadmeet=2
+    opt "«Hoy no. Andate»." log="Le pediste a papá que se fuera." big="Esto no se puede deshacer."
+      set dadmeet=3
+  endchoice
+  if TRUSTHIGH
+    say tomas "Lo que elijas, estoy con vos."
+  else
+    say tomas "No sé qué quiero. Pero no me voy a ir."
+  endif
+  if MEETEMBRACE
+    walk luna 790 80
+    say nestor "Gracias. No... gracias."
+    th "Huele a humo de leña y a jabón. A papá antes de todo."
+  elif MEETBOUNDARY
+    say nestor "Despacio. Despacio está bien. Tengo todo el tiempo que me quede."
+  else
+    say nestor "Entiendo. Voy a estar en la ruta un rato. Por si cambian de idea."
+    call NESTOR_LEAVE
+  endif
+  call LANTERNS_MEET
+  wait 2600
+  call FINISH_COMPUTED
+end
