@@ -1,0 +1,34 @@
+name: Build PS2 ISO
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    defaults:
+      run:
+        working-directory: lago-quieto-ps2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Herramientas
+        run: apk add --no-cache build-base xorriso python3 bash
+
+      - name: Compilar ELF
+        run: |
+          make clean
+          make -j2
+          ls -lh LAGOQUIETO.ELF
+
+      - name: Armar ISO
+        run: bash tools/make_iso.sh LAGOQUIETO.ELF LagoQuieto.iso
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LagoQuieto-PS2
+          path: |
+            lago-quieto-ps2/LagoQuieto.iso
+            lago-quieto-ps2/LAGOQUIETO.ELF
